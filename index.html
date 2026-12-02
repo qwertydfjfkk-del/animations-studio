@@ -2,35 +2,66 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dual Animations Studio 16:9</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Anim Studio">
+<meta name="theme-color" content="#06080d">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230b101b'/><circle cx='90' cy='90' r='56' fill='none' stroke='%2338bdf8' stroke-width='10' stroke-dasharray='260 92'/><circle cx='90' cy='90' r='16' fill='%23ffffff'/></svg>">
+<title>Animation Studio — 5 Modes</title>
 <style>
-  * { box-sizing: border-box; }
+  :root {
+    --bg: #05070c;
+    --panel: rgba(15, 21, 34, 0.86);
+    --panel-border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     margin: 0;
-    background: #06080d;
+    background: radial-gradient(circle at top, #10182b 0%, var(--bg) 62%);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    min-height: 100vh;
-    font-family: system-ui, -apple-system, sans-serif;
-    color: #eef2ff;
-    padding: 12px;
+    min-height: 100dvh;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    color: var(--text);
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    gap: 12px;
   }
-  canvas {
+  .stage-wrap {
     width: 100%;
     max-width: 1120px;
+    border-radius: 16px;
+    padding: 4px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(168,85,247,0.14), rgba(16,185,129,0.18));
+    box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+  }
+  canvas {
+    display: block;
+    width: 100%;
     aspect-ratio: 16 / 9;
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.12);
-    box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+    border-radius: 13px;
     background: #000000;
   }
   .bar {
     width: 100%;
     max-width: 1120px;
-    margin-top: 12px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 12px 14px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -46,17 +77,25 @@
     gap: 8px;
   }
   .badge {
-    display: inline-block;
-    padding: 3px 8px;
-    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
     font-weight: 700;
     font-size: 12px;
-    background: #1e293b;
-    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    transition: all 0.25s ease;
   }
-  .badge.rec { background: rgba(239, 68, 68, 0.22); color: #f87171; }
-  .badge.paused { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
-  .badge.stopped { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+  .badge.rec {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+  }
+  .badge.paused { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+  .badge.stopped { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
   .btns {
     display: flex;
     flex-wrap: wrap;
@@ -64,39 +103,69 @@
     align-items: center;
   }
   select, input[type="number"] {
-    padding: 7px 9px;
-    border-radius: 8px;
-    border: 1px solid #334155;
-    background: #0f172a;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(10, 15, 26, 0.9);
     color: #fff;
     font-weight: 700;
     font-size: 13px;
+    min-height: 38px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  input[type="number"] { width: 64px; text-align: center; }
+  select:focus, input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+  }
+  input[type="number"] { width: 66px; text-align: center; }
+
   button {
-    padding: 9px 14px;
+    position: relative;
+    overflow: hidden;
+    padding: 9px 15px;
+    min-height: 38px;
     border: none;
-    border-radius: 8px;
+    border-radius: 10px;
     font-weight: 700;
     font-size: 13px;
     cursor: pointer;
-    transition: transform 0.08s ease, opacity 0.15s ease;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
   }
-  button:active { transform: scale(0.97); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-auto { background: #10b981; color: #052e16; }
-  .btn-pause { background: #f59e0b; color: #111827; }
-  .btn-stop { background: #ef4444; color: #fff; }
-  .btn-skip { background: #334155; color: #e2e8f0; }
+  button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 25%, rgba(255,255,255,0.25) 50%, transparent 75%);
+    transform: translateX(-100%);
+    transition: transform 0.45s ease;
+  }
+  button:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    filter: brightness(1.06);
+  }
+  button:hover:not(:disabled)::after {
+    transform: translateX(100%);
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-auto { background: linear-gradient(135deg, #10b981, #059669); color: #032214; box-shadow: 0 6px 18px rgba(16,185,129,0.28); }
+  .btn-pause { background: linear-gradient(135deg, #fbbf24, #d97706); color: #111827; box-shadow: 0 6px 18px rgba(245,158,11,0.24); }
+  .btn-stop { background: linear-gradient(135deg, #f87171, #dc2626); color: #fff; box-shadow: 0 6px 18px rgba(239,68,68,0.28); }
+  .btn-skip { background: rgba(51, 65, 85, 0.9); color: #f8fafc; border: 1px solid rgba(148,163,184,0.2); }
 
   .private-hud {
     width: 100%;
     max-width: 1120px;
-    margin-top: 12px;
-    background: #0d121d;
-    border: 1px solid #1e293b;
-    border-radius: 12px;
-    padding: 12px 14px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 13px 15px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -105,9 +174,9 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     font-size: 13px;
-    color: #94a3b8;
+    color: var(--muted);
   }
   .hud-top strong { color: #f8fafc; }
   .sliders-row {
@@ -116,10 +185,10 @@
     gap: 10px;
   }
   .slider-box {
-    background: #131a29;
-    border: 1px solid #233047;
-    border-radius: 8px;
-    padding: 8px 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px;
+    padding: 9px 12px;
     font-size: 12px;
     color: #cbd5e1;
     display: flex;
@@ -127,57 +196,68 @@
     gap: 6px;
   }
   .slider-head { display: flex; justify-content: space-between; font-weight: 700; }
-  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 22px; }
   .grad-preview {
     height: 10px;
-    border-radius: 5px;
+    border-radius: 6px;
     width: 100%;
-    border: 1px solid rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.16);
     display: none;
   }
   .teams-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
     gap: 8px;
   }
   .team-card {
-    background: #131a29;
-    border: 1px solid #233047;
-    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px;
     padding: 8px 10px;
     font-size: 12px;
     display: flex;
     flex-direction: column;
     gap: 4px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
   }
-  .team-card.dead { opacity: 0.4; border-style: dashed; }
+  .team-card.dead { opacity: 0.38; border-style: dashed; }
   .team-card.slowed { border-color: #f87171; }
   .team-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
   .swatch {
-    width: 12px; height: 12px; border-radius: 3px;
+    width: 12px; height: 12px; border-radius: 4px;
     display: inline-block; margin-right: 6px; vertical-align: middle;
   }
-  .team-stats { color: #94a3b8; display: flex; justify-content: space-between; }
+  .team-stats { color: var(--muted); display: flex; justify-content: space-between; }
+
+  @media (max-width: 640px) {
+    .bar, .private-hud { padding: 11px; border-radius: 14px; }
+    .btns { width: 100%; }
+    .btns button { flex: 1 1 auto; }
+  }
 </style>
 </head>
 <body>
 
-<canvas id="c" width="1280" height="720"></canvas>
+<div class="stage-wrap">
+  <canvas id="c" width="1280" height="720"></canvas>
+</div>
 
 <div class="bar">
   <div class="meta">
     <span class="badge" id="statusBadge">РАБОТАЕТ</span>
-    <label style="font-size:12px;color:#94a3b8;">Режим:</label>
     <select id="animModeSelect" onchange="switchAnimationMode(this.value)">
       <option value="territory">1. Захват территории</option>
       <option value="rings">2. Побег из колец</option>
+      <option value="spinner">3. Стержень и шарики</option>
+      <option value="pendulum">4. Маятниковые орбиты</option>
+      <option value="wave">5. Волновая матрица</option>
     </select>
     <span id="roundSummary">Макс. 45.0s</span>
   </div>
   <div class="btns">
-    <label style="font-size:12px;color:#94a3b8;">Лимит (0 = ∞):</label>
+    <label style="font-size:12px;color:#94a3b8;">Лимит:</label>
     <input type="number" id="maxRoundsInput" value="0" min="0" max="999">
-    <button class="btn-auto" id="startBtn" onclick="startSession()">Старт авто-записи</button>
+    <button class="btn-auto" id="startBtn" onclick="startSession()">Старт записи</button>
     <button class="btn-pause" id="pauseBtn" onclick="togglePause()">Пауза</button>
     <button class="btn-stop" id="stopBtn" onclick="stopAll()">Стоп</button>
     <button class="btn-skip" onclick="skipRound()">Новый раунд</button>
@@ -203,7 +283,7 @@
     </div>
     <div class="slider-box">
       <div class="slider-head"><span>Гравитация к отверстию</span><span id="gravMultLabel">1.00x</span></div>
-      <input type="range" id="gravSlider" min="0.4" max="2.5" step="0.05" value="1.0" oninput="onSliderChange()">
+      <input type="range" id="gravSlider" min="0.2" max="2.0" step="0.05" value="1.0" oninput="onSliderChange()">
     </div>
   </div>
   <div class="teams-grid" id="teamsHud"></div>
@@ -221,10 +301,9 @@ const MAX_HARD_CAP_SEC = 45.0;
 const MIN_ROUND_SEC = 28;
 const MAX_ROUND_SEC = 42;
 const MIN_DELAY_SEC = 4.0;
-const POST_WIN_HOLD_SEC = 1.1;
-const REMOTE_SESSION_KEY = 'dual_anim_session_v1';
+const REMOTE_SESSION_KEY = 'anim_ballsrings_session_v1';
 
-let currentAnimMode = 'territory'; // 'territory' | 'rings'
+let currentAnimMode = 'territory';
 let activeElapsedSec = 0;
 let lastUpdatePerf = performance.now();
 let roundFinished = false;
@@ -253,7 +332,7 @@ function shuffle(arr) {
 }
 
 async function fetchNextSessionNumber() {
-  const localKey = 'dual_anim_local_session';
+  const localKey = 'anim_ballsrings_local_session';
   const nextLocal = (parseInt(localStorage.getItem(localKey) || '0', 10) || 0) + 1;
   try {
     const controller = new AbortController();
@@ -276,7 +355,7 @@ async function fetchNextSessionNumber() {
   return nextLocal;
 }
 
-// ==================== РЕЖИМ 1: ЗАХВАТ ТЕРРИТОРИИ ====================
+// ==================== 1. ЗАХВАТ ТЕРРИТОРИИ ====================
 const DISTINCT_COLOR_POOL = [
   { hex: '#ff1744', h: 348, l: 55 }, { hex: '#00e5ff', h: 186, l: 50 }, { hex: '#ffea00', h: 54, l: 50 },
   { hex: '#7c4dff', h: 256, l: 65 }, { hex: '#00e676', h: 151, l: 45 }, { hex: '#ff6d00', h: 25, l: 50 },
@@ -296,7 +375,7 @@ const PATTERNS = [
 ];
 
 let tCfg = null, tCells = [], tCols = 0, tRows = 0, tBalls = [], tAlive = [], tSpeeds = [];
-let tTargetEnd = 35, tWinner = -1, tSlowed = -1, tSlowedAt = 0, tSlowedTarget = Infinity, tElimSchedule = [], tNextElim = Infinity;
+let tTargetEnd = 35, tWinner = -1, tSlowed = -1, tSlowedAt = 0, tSlowedTarget = Infinity;
 
 function colorDistance(a, b) {
   const dh = Math.abs(a.h - b.h);
@@ -472,7 +551,7 @@ function initTerritoryRound() {
   }
   pickNextSlowedTerritoryTeam();
 }
-function updateTerritory(dt) {
+function updateTerritory() {
   const counts = getTerritoryCounts();
   const mults = getTerritorySpeedMults(counts);
   if (tWinner === -1) {
@@ -525,7 +604,7 @@ function updateTerritory(dt) {
     }
   }
   removeTerritoryIslands();
-  document.getElementById('hudExtraInfo').innerHTML = `Ливых: <strong>${tAlive.filter(Boolean).length}/${tCfg.teamCount}</strong> · Замедлен: <strong>${tSlowed !== -1 ? '#' + (tSlowed + 1) : '—'}</strong>`;
+  document.getElementById('hudExtraInfo').innerHTML = `Живых: <strong>${tAlive.filter(Boolean).length}/${tCfg.teamCount}</strong> · Замедлен: <strong>${tSlowed !== -1 ? '#' + (tSlowed + 1) : '—'}</strong>`;
   const countsNow = getTerritoryCounts(), totalC = tCells.length || 1, gridEl = document.getElementById('teamsHud');
   gridEl.innerHTML = '';
   for (let t = 0; t < tCfg.teamCount; t++) {
@@ -555,7 +634,7 @@ function drawTerritory() {
   }
 }
 
-// ==================== РЕЖИМ 2: ПОБЕГ ИЗ КОЛЕЦ ====================
+// ==================== 2. ПОБЕГ ИЗ КОЛЕЦ ====================
 const GRADIENT_THEMES = [
   ['#ff9e00', '#ff5400', '#7b2cbf', '#3a86ff', '#00e5ff'],
   ['#ff006e', '#fb5607', '#ffbe0b', '#06d6a0', '#118ab2'],
@@ -597,10 +676,10 @@ function initRingsRound() {
   const lineW = Math.max(2.6, Math.min(4.6, stepR * 0.42)), baseStart = rand(0, Math.PI * 2);
   rRings = [];
   for (let i = 0; i < count; i++) {
-    rRings.push({ r: innerR + i * stepR, width: lineW, color: sampleGrad(gradStops, i / Math.max(1, count - 1)), angle: normAng(baseStart + i * 0.14), gapHalf: rand(0.76, 1.06) * 0.5, broken: false, pulse: 0 });
+    rRings.push({ r: innerR + i * stepR, width: lineW, color: sampleGrad(gradStops, i / Math.max(1, count - 1)), angle: normAng(baseStart + i * 0.14), gapHalf: rand(0.66, 0.94) * 0.5, broken: false, pulse: 0 });
   }
   const sp = Math.random() < 0.5 ? rand(300, 390) : rand(410, 520), ja = rand(0, Math.PI * 2);
-  rBall = { x: CX + rand(-6, 6), y: CY + rand(-6, 6), vx: Math.cos(ja) * sp, vy: Math.sin(ja) * sp, r: 10.5, baseSpeed: sp, gapPull: rand(680, 980), glow: gradStops[0] };
+  rBall = { x: CX + rand(-6, 6), y: CY + rand(-6, 6), vx: Math.cos(ja) * sp, vy: Math.sin(ja) * sp, r: 10.5, baseSpeed: sp, gapPull: rand(140, 230), glow: gradStops[0] };
   document.getElementById('gradPreviewBar').style.background = `linear-gradient(90deg, ${gradStops.join(', ')})`;
 }
 function onAllRingsGone() {
@@ -697,6 +776,246 @@ function drawRings() {
   ctx.beginPath(); ctx.arc(rBall.x, rBall.y, rBall.r, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
 }
 
+// ==================== 3. СТЕРЖЕНЬ И ШАРИКИ ====================
+const SPINNER_COLORS = ['#ff1744', '#00e5ff', '#ffea00', '#00e676', '#d500f9', '#ff6d00', '#2979ff', '#ff2e93', '#aeea00', '#1de9b6'];
+let sBar = null, sBalls = [], sSparks = [], sTargetEnd = 36, sShiftTimer = 0, sNextShift = 2.5;
+
+function initSpinnerRound() {
+  sTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
+  sShiftTimer = 0; sNextShift = rand(2.0, 3.6); sSparks = [];
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const omega = dir * rand(1.5, 3.1);
+  sBar = { angle: rand(0, Math.PI * 2), baseOmega: omega, curOmega: omega, halfLen: rand(155, 205), thickness: 12, color: '#ffffff' };
+  const startCount = 6;
+  sBalls = [];
+  for (let i = 0; i < startCount; i++) {
+    const ang = (Math.PI * 2 * i) / startCount + rand(-0.2, 0.2);
+    const dist = rand(190, 270), sp = rand(340, 480), vAng = ang + rand(1.1, 2.1);
+    sBalls.push({ x: CX + Math.cos(ang) * dist, y: CY + Math.sin(ang) * dist, vx: Math.cos(vAng) * sp, vy: Math.sin(vAng) * sp, r: 11, baseSpeed: sp, color: SPINNER_COLORS[i % SPINNER_COLORS.length], hitCooldown: 0 });
+  }
+}
+function closestPointOnSpinner(px, py) {
+  const ux = Math.cos(sBar.angle), uy = Math.sin(sBar.angle);
+  const relX = px - CX, relY = py - CY;
+  const proj = Math.max(-sBar.halfLen, Math.min(sBar.halfLen, relX * ux + relY * uy));
+  const cx = CX + ux * proj, cy = CY + uy * proj;
+  const dx = px - cx, dy = py - cy, dist = Math.hypot(dx, dy) || 0.001;
+  return { cx, cy, nx: dx / dist, ny: dy / dist, dist };
+}
+function updateSpinner(rawDt) {
+  sShiftTimer += rawDt;
+  if (sShiftTimer >= sNextShift) {
+    sShiftTimer = 0; sNextShift = rand(2.0, 3.6);
+    const flip = Math.random() < 0.2 ? -1 : 1;
+    sBar.curOmega = Math.max(-4.5, Math.min(4.5, sBar.baseOmega * rand(0.75, 1.35) * flip));
+  }
+  sBar.angle = normAng(sBar.angle + sBar.curOmega * rawDt);
+  if (!roundFinished && activeElapsedSec >= sTargetEnd) {
+    roundFinished = true; winHoldSec = 0;
+    if (isRecording) stopRecordingRound();
+    scheduleNextIfRunning(400);
+  }
+  const minX = 24, maxX = W - 24, minY = 24, maxY = H - 24, hitDist = sBar.thickness * 0.5 + 11, spawnedThisStep = [];
+  for (const b of sBalls) {
+    if (b.hitCooldown > 0) b.hitCooldown = Math.max(0, b.hitCooldown - rawDt);
+    const mag = Math.hypot(b.vx, b.vy) || 1;
+    b.vx = (b.vx / mag) * b.baseSpeed; b.vy = (b.vy / mag) * b.baseSpeed;
+    b.x += b.vx * rawDt; b.y += b.vy * rawDt;
+    if (b.x - b.r < minX) { b.x = minX + b.r; b.vx = Math.abs(b.vx); } else if (b.x + b.r > maxX) { b.x = maxX - b.r; b.vx = -Math.abs(b.vx); }
+    if (b.y - b.r < minY) { b.y = minY + b.r; b.vy = Math.abs(b.vy); } else if (b.y + b.r > maxY) { b.y = maxY - b.r; b.vy = -Math.abs(b.vy); }
+    const cp = closestPointOnSpinner(b.x, b.y);
+    if (cp.dist < hitDist && b.hitCooldown <= 0) {
+      b.hitCooldown = 0.14; b.x = cp.cx + cp.nx * (hitDist + 1); b.y = cp.cy + cp.ny * (hitDist + 1);
+      const dot = b.vx * cp.nx + b.vy * cp.ny;
+      if (dot < 0) { b.vx -= 2 * dot * cp.nx; b.vy -= 2 * dot * cp.ny; }
+      const rOnBar = Math.hypot(cp.cx - CX, cp.cy - CY);
+      b.vx += (-cp.ny) * sBar.curOmega * rOnBar * 0.25; b.vy += cp.nx * sBar.curOmega * rOnBar * 0.25;
+      const nextCol = pick(SPINNER_COLORS.filter(col => col !== b.color)) || SPINNER_COLORS[0];
+      b.color = nextCol; sBar.color = nextCol;
+      for (let k = 0; k < 10; k++) { const a = rand(0, Math.PI * 2), spd = rand(50, 170); sSparks.push({ x: cp.cx, y: cp.cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 1, color: nextCol }); }
+      if (sBalls.length < 28 && Math.random() < 0.55) {
+        const nAng = rand(0, Math.PI * 2);
+        spawnedThisStep.push({ x: b.x + cp.nx * 8, y: b.y + cp.ny * 8, vx: Math.cos(nAng) * b.baseSpeed, vy: Math.sin(nAng) * b.baseSpeed, r: b.r, baseSpeed: b.baseSpeed, color: nextCol, hitCooldown: 0.22 });
+      }
+    }
+  }
+  for (const nb of spawnedThisStep) sBalls.push(nb);
+  for (let i = sSparks.length - 1; i >= 0; i--) { const sp = sSparks[i]; sp.x += sp.vx * rawDt; sp.y += sp.vy * rawDt; sp.life -= rawDt * 2.4; if (sp.life <= 0) sSparks.splice(i, 1); }
+  document.getElementById('hudExtraInfo').innerHTML = `Шариков: <strong>${sBalls.length}</strong> · Скорость стержня: <strong>${Math.abs(sBar.curOmega).toFixed(2)} rad/s</strong>`;
+  document.getElementById('teamsHud').innerHTML = '';
+}
+function drawSpinner() {
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+  for (const sp of sSparks) { ctx.save(); ctx.globalAlpha = Math.max(0, sp.life); ctx.fillStyle = sp.color; ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  const ux = Math.cos(sBar.angle), uy = Math.sin(sBar.angle);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(CX - ux * sBar.halfLen, CY - uy * sBar.halfLen); ctx.lineTo(CX + ux * sBar.halfLen, CY + uy * sBar.halfLen);
+  ctx.strokeStyle = sBar.color; ctx.lineWidth = sBar.thickness; ctx.lineCap = 'round'; ctx.shadowColor = sBar.color; ctx.shadowBlur = 16; ctx.stroke(); ctx.restore();
+  for (const b of sBalls) {
+    ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fillStyle = b.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore();
+  }
+}
+
+// ==================== 4. МАЯТНИКОВЫЕ ОРБИТЫ ====================
+let pOrbs = [], pFlashes = [], pTargetEnd = 34, pShiftTimer = 0, pNextShift = 2.6, pGravity = 280;
+
+function initPendulumRound() {
+  pTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
+  pShiftTimer = 0; pNextShift = rand(2.2, 3.8); pFlashes = [];
+  pGravity = rand(220, 360);
+  const count = Math.floor(rand(6, 10));
+  const palette = pickDistinctColors(count);
+  pOrbs = [];
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + rand(-0.18, 0.18);
+    const radius = rand(120, 260);
+    const tangSpeed = (Math.random() < 0.5 ? 1 : -1) * rand(170, 290);
+    const ox = CX + Math.cos(ang) * radius;
+    const oy = CY + Math.sin(ang) * radius;
+    const tx = -Math.sin(ang), ty = Math.cos(ang);
+    pOrbs.push({
+      x: ox, y: oy,
+      vx: tx * tangSpeed + rand(-40, 40),
+      vy: ty * tangSpeed + rand(-40, 40),
+      r: rand(10, 14),
+      color: palette[i],
+      trail: []
+    });
+  }
+}
+function updatePendulum(rawDt) {
+  pShiftTimer += rawDt;
+  if (pShiftTimer >= pNextShift) {
+    pShiftTimer = 0; pNextShift = rand(2.2, 3.8);
+    pGravity = Math.max(140, Math.min(480, pGravity * rand(0.75, 1.3)));
+  }
+  if (!roundFinished && activeElapsedSec >= pTargetEnd) {
+    roundFinished = true; winHoldSec = 0;
+    if (isRecording) stopRecordingRound();
+    scheduleNextIfRunning(400);
+  }
+  const minX = 36, maxX = W - 36, minY = 36, maxY = H - 36;
+  for (let i = 0; i < pOrbs.length; i++) {
+    const a = pOrbs[i];
+    const toCx = CX - a.x, toCy = CY - a.y, distC = Math.hypot(toCx, toCy) || 1;
+    a.vx += (toCx / distC) * pGravity * rawDt;
+    a.vy += (toCy / distC) * pGravity * rawDt;
+
+    for (let j = i + 1; j < pOrbs.length; j++) {
+      const b = pOrbs[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, minD = a.r + b.r + 2;
+      if (d < minD) {
+        const nx = dx / d, ny = dy / d, overlap = (minD - d) * 0.5;
+        a.x -= nx * overlap; a.y -= ny * overlap; b.x += nx * overlap; b.y += ny * overlap;
+        const rvx = b.vx - a.vx, rvy = b.vy - a.vy, sep = rvx * nx + rvy * ny;
+        if (sep < 0) {
+          a.vx += nx * sep * 0.92; a.vy += ny * sep * 0.92;
+          b.vx -= nx * sep * 0.92; b.vy -= ny * sep * 0.92;
+        }
+        pFlashes.push({ x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5, r: 8, life: 1, color: a.color });
+      }
+    }
+
+    a.x += a.vx * rawDt; a.y += a.vy * rawDt;
+    if (a.x - a.r < minX) { a.x = minX + a.r; a.vx = Math.abs(a.vx) * 0.95; }
+    else if (a.x + a.r > maxX) { a.x = maxX - a.r; a.vx = -Math.abs(a.vx) * 0.95; }
+    if (a.y - a.r < minY) { a.y = minY + a.r; a.vy = Math.abs(a.vy) * 0.95; }
+    else if (a.y + a.r > maxY) { a.y = maxY - a.r; a.vy = -Math.abs(a.vy) * 0.95; }
+
+    a.trail.push({ x: a.x, y: a.y });
+    if (a.trail.length > 16) a.trail.shift();
+  }
+  for (let i = pFlashes.length - 1; i >= 0; i--) {
+    const f = pFlashes[i]; f.r += 110 * rawDt; f.life -= 2.5 * rawDt;
+    if (f.life <= 0) pFlashes.splice(i, 1);
+  }
+  document.getElementById('hudExtraInfo').innerHTML = `Сфер: <strong>${pOrbs.length}</strong> · Тяготение: <strong>${Math.round(pGravity)}</strong>`;
+  document.getElementById('teamsHud').innerHTML = '';
+}
+function drawPendulum() {
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+  // Мягкий центр притяжения
+  ctx.save(); ctx.beginPath(); ctx.arc(CX, CY, 6, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fill(); ctx.restore();
+
+  for (const f of pFlashes) {
+    ctx.save(); ctx.globalAlpha = Math.max(0, f.life * 0.65); ctx.strokeStyle = f.color; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  for (const orb of pOrbs) {
+    for (let i = 0; i < orb.trail.length; i++) {
+      const pt = orb.trail[i], ratio = (i + 1) / orb.trail.length;
+      ctx.save(); ctx.globalAlpha = ratio * 0.35; ctx.fillStyle = orb.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, orb.r * ratio * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.save(); ctx.shadowColor = orb.color; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+    ctx.fillStyle = orb.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore();
+  }
+}
+
+// ==================== 5. ВОЛНОВАЯ МАТРИЦА ====================
+let wNodes = [], wCols = 0, wRows = 0, wPhase = 0, wFreq = 0.018, wSpeed = 4.2, wTargetEnd = 33, wShiftTimer = 0, wNextShift = 2.8, wPalette = [];
+
+function initWaveRound() {
+  wTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
+  wPhase = 0; wShiftTimer = 0; wNextShift = rand(2.4, 4.0);
+  wFreq = rand(0.012, 0.025);
+  wSpeed = (Math.random() < 0.5 ? 1 : -1) * rand(3.2, 6.2);
+  wPalette = pickDistinctColors(6);
+
+  const spacing = 44;
+  const marginX = 90, marginY = 64;
+  wCols = Math.floor((W - marginX * 2) / spacing);
+  wRows = Math.floor((H - marginY * 2) / spacing);
+  const startX = (W - (wCols - 1) * spacing) * 0.5;
+  const startY = (H - (wRows - 1) * spacing) * 0.5;
+
+  wNodes = [];
+  for (let r = 0; r < wRows; r++) {
+    for (let c = 0; c < wCols; c++) {
+      wNodes.push({ bx: startX + c * spacing, by: startY + r * spacing, r, c });
+    }
+  }
+}
+function updateWave(rawDt) {
+  wShiftTimer += rawDt;
+  if (wShiftTimer >= wNextShift) {
+    wShiftTimer = 0; wNextShift = rand(2.4, 4.0);
+    wFreq = Math.max(0.009, Math.min(0.03, wFreq * rand(0.75, 1.35)));
+    wSpeed = (Math.random() < 0.25 ? -wSpeed : wSpeed) * rand(0.85, 1.25);
+  }
+  wPhase += wSpeed * rawDt;
+  if (!roundFinished && activeElapsedSec >= wTargetEnd) {
+    roundFinished = true; winHoldSec = 0;
+    if (isRecording) stopRecordingRound();
+    scheduleNextIfRunning(400);
+  }
+  document.getElementById('hudExtraInfo').innerHTML = `Узлов: <strong>${wNodes.length}</strong> · Темп волны: <strong>${Math.abs(wSpeed).toFixed(1)}</strong>`;
+  document.getElementById('teamsHud').innerHTML = '';
+}
+function drawWave() {
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+  for (const n of wNodes) {
+    const dist = Math.hypot(n.bx - CX, n.by - CY);
+    const waveVal = Math.sin(dist * wFreq - wPhase + (n.c + n.r) * 0.22);
+    const norm = (waveVal + 1) * 0.5; // 0..1
+    const colIdx = Math.min(wPalette.length - 1, Math.floor(norm * wPalette.length));
+    const radius = 3.5 + norm * 8.5;
+    const offsetR = waveVal * 6.5;
+    const ang = Math.atan2(n.by - CY, n.bx - CX);
+    const px = n.bx + Math.cos(ang) * offsetR;
+    const py = n.by + Math.sin(ang) * offsetR;
+
+    ctx.save();
+    ctx.globalAlpha = 0.35 + norm * 0.65;
+    ctx.fillStyle = wPalette[colIdx];
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 // ==================== ОБЩЕЕ УПРАВЛЕНИЕ И ЗАПИСЬ ====================
 function onSliderChange() {
   userBallMult = parseFloat(document.getElementById('ballSpeedSlider').value) || 1.0;
@@ -711,7 +1030,12 @@ function initCurrentModeRound() {
   const isRings = currentAnimMode === 'rings';
   document.getElementById('gradPreviewBar').style.display = isRings ? 'block' : 'none';
   document.getElementById('ringsSlidersRow').style.display = isRings ? 'grid' : 'none';
-  if (isRings) initRingsRound(); else initTerritoryRound();
+
+  if (currentAnimMode === 'rings') initRingsRound();
+  else if (currentAnimMode === 'spinner') initSpinnerRound();
+  else if (currentAnimMode === 'pendulum') initPendulumRound();
+  else if (currentAnimMode === 'wave') initWaveRound();
+  else initTerritoryRound();
 }
 function switchAnimationMode(mode) {
   currentAnimMode = mode;
@@ -731,7 +1055,7 @@ function startRecordingRound(sessNum, recNum) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `animation_${currentAnimMode}_${sessNum}_${recNum}.webm`;
+    a.download = `animation_ballsrings_${currentAnimMode}_${sessNum}_${recNum}.webm`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
@@ -825,11 +1149,19 @@ function update() {
     if (!sessionRunning && winHoldSec >= 1.5) { initCurrentModeRound(); return; }
   }
 
-  if (currentAnimMode === 'rings') updateRings(dt); else updateTerritory(dt);
+  if (currentAnimMode === 'rings') updateRings(dt);
+  else if (currentAnimMode === 'spinner') updateSpinner(dt);
+  else if (currentAnimMode === 'pendulum') updatePendulum(dt);
+  else if (currentAnimMode === 'wave') updateWave(dt);
+  else updateTerritory();
   updateHud();
 }
 function draw() {
-  if (currentAnimMode === 'rings') drawRings(); else drawTerritory();
+  if (currentAnimMode === 'rings') drawRings();
+  else if (currentAnimMode === 'spinner') drawSpinner();
+  else if (currentAnimMode === 'pendulum') drawPendulum();
+  else if (currentAnimMode === 'wave') drawWave();
+  else drawTerritory();
 }
 function loop() { update(); draw(); requestAnimationFrame(loop); }
 
