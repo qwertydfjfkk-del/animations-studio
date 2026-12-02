@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Anim Studio">
 <meta name="theme-color" content="#06080d">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230b101b'/><circle cx='90' cy='90' r='56' fill='none' stroke='%2338bdf8' stroke-width='10' stroke-dasharray='260 92'/><circle cx='90' cy='90' r='16' fill='%23ffffff'/></svg>">
-<title>Animation Studio — 5 Modes</title>
+<title>Animation Studio — 4 Core Modes</title>
 <style>
   :root {
     --bg: #05070c;
@@ -45,11 +45,15 @@
     padding: 4px;
     background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(168,85,247,0.14), rgba(16,185,129,0.18));
     box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+    transition: max-width 0.3s ease;
   }
+  .stage-wrap.v916 { max-width: 440px; }
+  .stage-wrap.v11 { max-width: 640px; }
+  .stage-wrap.v169 { max-width: 1120px; }
+
   canvas {
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 9;
     border-radius: 13px;
     background: #000000;
   }
@@ -179,56 +183,27 @@
     color: var(--muted);
   }
   .hud-top strong { color: #f8fafc; }
-  .sliders-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 10px;
-  }
-  .slider-box {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    border-radius: 10px;
-    padding: 9px 12px;
-    font-size: 12px;
-    color: #cbd5e1;
+  .aspect-selector {
     display: flex;
-    flex-direction: column;
     gap: 6px;
+    align-items: center;
   }
-  .slider-head { display: flex; justify-content: space-between; font-weight: 700; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 22px; }
-  .grad-preview {
-    height: 10px;
-    border-radius: 6px;
-    width: 100%;
-    border: 1px solid rgba(255,255,255,0.16);
-    display: none;
-  }
-  .teams-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-    gap: 8px;
-  }
-  .team-card {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    border-radius: 10px;
-    padding: 8px 10px;
+  .aspect-btn {
+    padding: 5px 11px;
+    border-radius: 7px;
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
     font-size: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
   }
-  .team-card.dead { opacity: 0.38; border-style: dashed; }
-  .team-card.slowed { border-color: #f87171; }
-  .team-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
-  .swatch {
-    width: 12px; height: 12px; border-radius: 4px;
-    display: inline-block; margin-right: 6px; vertical-align: middle;
+  .aspect-btn.active {
+    background: var(--accent);
+    color: #032230;
+    border-color: var(--accent);
   }
-  .team-stats { color: var(--muted); display: flex; justify-content: space-between; }
-
   @media (max-width: 640px) {
     .bar, .private-hud { padding: 11px; border-radius: 14px; }
     .btns { width: 100%; }
@@ -238,7 +213,7 @@
 </head>
 <body>
 
-<div class="stage-wrap">
+<div class="stage-wrap" id="stageWrap">
   <canvas id="c" width="1280" height="720"></canvas>
 </div>
 
@@ -246,11 +221,10 @@
   <div class="meta">
     <span class="badge" id="statusBadge">РАБОТАЕТ</span>
     <select id="animModeSelect" onchange="switchAnimationMode(this.value)">
-      <option value="territory">1. Захват территории</option>
-      <option value="rings">2. Побег из колец</option>
-      <option value="spinner">3. Стержень и шарики</option>
-      <option value="pendulum">4. Маятниковые орбиты</option>
-      <option value="wave">5. Волновая матрица</option>
+      <option value="rings">1. Побег из колец (16:9)</option>
+      <option value="spiral">2. Спиральный лабиринт (как на фото)</option>
+      <option value="splitter">3. Разрушитель и умножитель блоков</option>
+      <option value="conquest">4. Захват секторов по кругу</option>
     </select>
     <span id="roundSummary">Макс. 45.0s</span>
   </div>
@@ -264,46 +238,35 @@
   </div>
 </div>
 
-<!-- Приватная панель: на видео не попадает -->
 <div class="private-hud">
   <div class="hud-top">
     <div>Сеанс: <strong id="hudSession">—</strong> (<span id="hudSessionSource">ожидание</span>) · Запись: <strong id="hudRecNum">0</strong></div>
     <div>Таймер: <strong id="hudTimer">0.0s</strong> / <strong>45.0s</strong></div>
-    <div id="hudExtraInfo">—</div>
+    <div class="aspect-selector" id="aspectContainer">
+      <span style="font-size:12px;color:#94a3b8;">Формат:</span>
+      <button class="aspect-btn" onclick="changeCanvasAspect('9:16')" id="asp_916">9:16</button>
+      <button class="aspect-btn" onclick="changeCanvasAspect('1:1')" id="asp_11">1:1</button>
+      <button class="aspect-btn active" onclick="changeCanvasAspect('16:9')" id="asp_169">16:9</button>
+    </div>
   </div>
   <div class="grad-preview" id="gradPreviewBar"></div>
-  <div class="sliders-row" id="ringsSlidersRow" style="display:none;">
-    <div class="slider-box">
-      <div class="slider-head"><span>Скорость шарика</span><span id="ballMultLabel">1.00x</span></div>
-      <input type="range" id="ballSpeedSlider" min="0.4" max="2.5" step="0.05" value="1.0" oninput="onSliderChange()">
-    </div>
-    <div class="slider-box">
-      <div class="slider-head"><span>Скорость колец</span><span id="ringMultLabel">1.00x</span></div>
-      <input type="range" id="ringSpeedSlider" min="0.2" max="3.0" step="0.05" value="1.0" oninput="onSliderChange()">
-    </div>
-    <div class="slider-box">
-      <div class="slider-head"><span>Гравитация к отверстию</span><span id="gravMultLabel">1.00x</span></div>
-      <input type="range" id="gravSlider" min="0.2" max="2.0" step="0.05" value="1.0" oninput="onSliderChange()">
-    </div>
-  </div>
-  <div class="teams-grid" id="teamsHud"></div>
+  <div id="hudExtraInfo" style="font-size:13px;color:#cbd5e1;margin-top:4px;">—</div>
 </div>
 
 <script>
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-const W = canvas.width;
-const H = canvas.height;
-const CX = W / 2;
-const CY = H / 2;
+
+let W = canvas.width;
+let H = canvas.height;
+let CX = W / 2;
+let CY = H / 2;
 
 const MAX_HARD_CAP_SEC = 45.0;
-const MIN_ROUND_SEC = 28;
-const MAX_ROUND_SEC = 42;
-const MIN_DELAY_SEC = 4.0;
-const REMOTE_SESSION_KEY = 'anim_ballsrings_session_v1';
+const REMOTE_SESSION_KEY = 'anim_ballsrings_session_v2';
 
-let currentAnimMode = 'territory';
+let currentAnimMode = 'rings';
+let currentAspect = '16:9'; // '16:9' | '9:16' | '1:1'
 let activeElapsedSec = 0;
 let lastUpdatePerf = performance.now();
 let roundFinished = false;
@@ -322,13 +285,27 @@ let pendingNextRoundTimer = null;
 
 function rand(min, max) { return min + Math.random() * (max - min); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+
+function changeCanvasAspect(asp) {
+  if (currentAnimMode === 'rings') {
+    alert('Режим "Побег из колец" зафиксирован в горизонтальном формате 16:9 по вашему запросу.');
+    return;
   }
-  return a;
+  currentAspect = asp;
+  const wrap = document.getElementById('stageWrap');
+  wrap.className = 'stage-wrap';
+  if (asp === '9:16') {
+    wrap.classList.add('v916'); W = 720; H = 1280;
+  } else if (asp === '1:1') {
+    wrap.classList.add('v11'); W = 960; H = 960;
+  } else {
+    wrap.classList.add('v169'); W = 1280; H = 720;
+  }
+  canvas.width = W; canvas.height = H;
+  CX = W / 2; CY = H / 2;
+  document.querySelectorAll('.aspect-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`asp_${asp.replace(':', '')}`).classList.add('active');
+  initCurrentModeRound();
 }
 
 async function fetchNextSessionNumber() {
@@ -337,9 +314,7 @@ async function fetchNextSessionNumber() {
   try {
     const controller = new AbortController();
     const tid = setTimeout(() => controller.abort(), 2500);
-    const res = await fetch(`https://api.countapi.xyz/hit/${encodeURIComponent(REMOTE_SESSION_KEY)}/sessions`, {
-      signal: controller.signal
-    });
+    const res = await fetch(`https://api.countapi.xyz/hit/${encodeURIComponent(REMOTE_SESSION_KEY)}/sessions`, { signal: controller.signal });
     clearTimeout(tid);
     if (res.ok) {
       const data = await res.json();
@@ -355,311 +330,15 @@ async function fetchNextSessionNumber() {
   return nextLocal;
 }
 
-// ==================== 1. ЗАХВАТ ТЕРРИТОРИИ ====================
-const DISTINCT_COLOR_POOL = [
-  { hex: '#ff1744', h: 348, l: 55 }, { hex: '#00e5ff', h: 186, l: 50 }, { hex: '#ffea00', h: 54, l: 50 },
-  { hex: '#7c4dff', h: 256, l: 65 }, { hex: '#00e676', h: 151, l: 45 }, { hex: '#ff6d00', h: 25, l: 50 },
-  { hex: '#2979ff', h: 218, l: 58 }, { hex: '#ff2e93', h: 331, l: 59 }, { hex: '#aeea00', h: 74, l: 46 },
-  { hex: '#1de9b6', h: 165, l: 52 }, { hex: '#d500f9', h: 291, l: 49 }, { hex: '#ffab00', h: 41, l: 50 },
-  { hex: '#00b0ff', h: 199, l: 50 }, { hex: '#ff5252', h: 0, l: 66 },   { hex: '#64dd17', h: 96, l: 48 },
-  { hex: '#aa00ff', h: 278, l: 50 }, { hex: '#ff9100', h: 33, l: 50 },  { hex: '#00bfa5', h: 172, l: 37 },
-  { hex: '#f50057', h: 339, l: 48 }, { hex: '#3d5afe', h: 231, l: 62 }, { hex: '#c6ff00', h: 72, l: 50 },
-  { hex: '#e040fb', h: 291, l: 62 }, { hex: '#ffc400', h: 46, l: 50 },  { hex: '#0091ea', h: 202, l: 46 }
-];
-const PATTERNS = [
-  { id: 'diamonds', label: 'Концентрические ромбы' },
-  { id: 'spiral', label: 'Геометрическая спираль' },
-  { id: 'blocks', label: 'Крупные бастионы' },
-  { id: 'islands', label: 'Круглые острова' },
-  { id: 'pinwheel', label: 'Центральный вихрь' }
-];
-
-let tCfg = null, tCells = [], tCols = 0, tRows = 0, tBalls = [], tAlive = [], tSpeeds = [];
-let tTargetEnd = 35, tWinner = -1, tSlowed = -1, tSlowedAt = 0, tSlowedTarget = Infinity;
-
-function colorDistance(a, b) {
-  const dh = Math.abs(a.h - b.h);
-  return (Math.min(dh, 360 - dh) / 180) * 0.8 + (Math.abs(a.l - b.l) / 100) * 0.2;
-}
-function pickDistinctColors(count) {
-  const pool = shuffle(DISTINCT_COLOR_POOL);
-  const selected = [pool[0]];
-  while (selected.length < count && selected.length < pool.length) {
-    let best = null, bestScore = -1;
-    for (const cand of pool) {
-      if (selected.some(s => s.hex === cand.hex)) continue;
-      let minD = Infinity;
-      for (const s of selected) minD = Math.min(minD, colorDistance(cand, s));
-      if (minD > bestScore) { bestScore = minD; best = cand; }
-    }
-    if (best) selected.push(best); else break;
-  }
-  return selected.map(x => x.hex);
-}
-function getPatternTeam(cx, cy, c) {
-  const dx = cx - W / 2, dy = cy - (52 + H - 14) / 2;
-  if (c.pattern.id === 'diamonds') return Math.floor(((Math.abs(dx) + Math.abs(dy) * 1.45) / (W / 2 + ((52 + H - 14) / 2) * 1.45)) * c.teamCount * 1.35) % c.teamCount;
-  if (c.pattern.id === 'spiral') return (((Math.floor(((Math.atan2(dy, dx) + Math.PI + Math.hypot(dx, dy) * 0.0085) / (Math.PI * 2)) * c.teamCount)) % c.teamCount) + c.teamCount) % c.teamCount;
-  if (c.pattern.id === 'blocks') return (Math.floor((cx - 16) / ((W - 32) / 4)) * 3 + Math.floor((cy - 52) / ((H - 66) / 3))) % c.teamCount;
-  if (c.pattern.id === 'islands') {
-    let bestT = 0, bestD = Infinity;
-    for (const isl of c.islandCenters) {
-      const d = Math.hypot(cx - isl.x, cy - isl.y);
-      if (d < bestD) { bestD = d; bestT = isl.team; }
-    }
-    return bestT;
-  }
-  return (((Math.floor(((Math.atan2(dy, dx) + Math.PI + Math.hypot(dx, dy) * 0.0022) / (Math.PI * 2)) * c.teamCount)) % c.teamCount) + c.teamCount) % c.teamCount;
-}
-function getTerritoryCellAt(x, y) {
-  const s = tCfg.cellSize, c = Math.floor((x - 16) / s), r = Math.floor((y - 52) / s);
-  if (r < 0 || r >= tRows || c < 0 || c >= tCols) return null;
-  return tCells[r * tCols + c];
-}
-function getTerritoryCounts() {
-  const counts = new Array(tCfg.teamCount).fill(0);
-  for (let i = 0; i < tCells.length; i++) counts[tCells[i].team]++;
-  return counts;
-}
-function removeTerritoryIslands() {
-  if (!tCells.length || tWinner !== -1) return;
-  const total = tRows * tCols, mainMask = new Uint8Array(total), visited = new Uint8Array(total);
-  const dirs4 = [[-1,0],[1,0],[0,-1],[0,1]];
-  for (let t = 0; t < tCfg.teamCount; t++) {
-    if (!tAlive[t]) continue;
-    visited.fill(0);
-    let best = [];
-    for (let i = 0; i < total; i++) {
-      if (visited[i] || tCells[i].team !== t) continue;
-      const q = [i]; visited[i] = 1; const comp = [];
-      while (q.length) {
-        const cur = q.shift(); comp.push(cur);
-        const r = Math.floor(cur / tCols), c = cur % tCols;
-        for (const [dr, dc] of dirs4) {
-          const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < tRows && nc >= 0 && nc < tCols) {
-            const ni = nr * tCols + nc;
-            if (!visited[ni] && tCells[ni].team === t) { visited[ni] = 1; q.push(ni); }
-          }
-        }
-      }
-      if (comp.length > best.length) best = comp;
-    }
-    for (const idx of best) mainMask[idx] = 1;
-  }
-  for (let r = 0; r < tRows; r++) {
-    for (let c = 0; c < tCols; c++) {
-      const idx = r * tCols + c;
-      if (mainMask[idx]) continue;
-      const curTeam = tCells[idx].team, nCount = new Array(tCfg.teamCount).fill(0);
-      for (const [dr, dc] of dirs4) {
-        const nr = r + dr, nc = c + dc;
-        if (nr >= 0 && nr < tRows && nc >= 0 && nc < tCols) {
-          const nt = tCells[nr * tCols + nc].team;
-          if (nt !== curTeam && tAlive[nt]) nCount[nt]++;
-        }
-      }
-      let bestT = -1, bestV = 0;
-      for (let t = 0; t < tCfg.teamCount; t++) if (nCount[t] > bestV) { bestV = nCount[t]; bestT = t; }
-      if (bestT !== -1) tCells[idx].team = bestT;
-    }
-  }
-}
-function pickNextSlowedTerritoryTeam() {
-  const alive = tAlive.map((v, i) => v ? i : -1).filter(i => i !== -1);
-  if (alive.length <= 1) { tSlowed = -1; tSlowedTarget = Infinity; return; }
-  tSlowed = pick(alive); tSlowedAt = activeElapsedSec;
-  const rem = alive.length - 1;
-  const effEnd = Math.min(tTargetEnd, MAX_ROUND_SEC - 1.5);
-  const avg = Math.max(MIN_DELAY_SEC, effEnd - activeElapsedSec) / rem;
-  tSlowedTarget = rem === 1
-    ? rand(Math.min(effEnd, Math.max(activeElapsedSec + MIN_DELAY_SEC, MIN_ROUND_SEC)), effEnd)
-    : Math.min(effEnd, activeElapsedSec + rand(Math.max(MIN_DELAY_SEC, avg * 0.72), Math.max(MIN_DELAY_SEC + 0.3, avg * 1.18)));
-}
-function eliminateTerritoryTeam(teamIdx) {
-  if (teamIdx === -1 || !tAlive[teamIdx]) return;
-  tAlive[teamIdx] = false;
-  const alive = tAlive.map((v, i) => v ? i : -1).filter(i => i !== -1);
-  for (const b of tBalls) {
-    if (b.team === teamIdx) {
-      const cUnder = getTerritoryCellAt(b.x, b.y);
-      if (cUnder && tAlive[cUnder.team]) b.team = cUnder.team;
-      else if (alive.length > 0) {
-        const fb = pick(alive); b.team = fb;
-        const own = tCells.filter(c => c.team === fb);
-        if (own.length) { const dest = pick(own); b.x = dest.cx; b.y = dest.cy; }
-      }
-    }
-  }
-  const rem = tAlive.map((v, i) => v ? i : -1).filter(i => i !== -1);
-  if (rem.length === 1) {
-    tWinner = rem[0]; tSlowed = -1; tSlowedTarget = Infinity;
-    for (const b of tBalls) b.team = tWinner;
-  } else if (teamIdx === tSlowed) pickNextSlowedTerritoryTeam();
-}
-function getTerritorySpeedMults(counts) {
-  const mults = new Array(tCfg.teamCount).fill(1.0);
-  if (tWinner !== -1) return mults;
-  const alive = tAlive.map((v, i) => v ? i : -1).filter(i => i !== -1);
-  if (alive.length === 2) {
-    const [a, b] = alive;
-    const larger = counts[a] >= counts[b] ? a : b;
-    const smaller = larger === a ? b : a;
-    mults[larger] = 1.45; mults[smaller] = 0.85;
-    return mults;
-  }
-  if (tSlowed === -1 || !tAlive[tSlowed]) return mults;
-  const prog = Math.min(1.2, Math.max(0, (activeElapsedSec - tSlowedAt) / Math.max(0.5, tSlowedTarget - tSlowedAt)));
-  const slowM = Math.max(0.22, 0.65 - prog * 0.43);
-  const fastM = 1.35 + Math.min(0.95, prog * 0.95);
-  for (let t = 0; t < tCfg.teamCount; t++) if (tAlive[t]) mults[t] = t === tSlowed ? slowM : fastM;
-  return mults;
-}
-function initTerritoryRound() {
-  const teamCount = Math.floor(rand(6, 11));
-  const colors = pickDistinctColors(teamCount);
-  const pattern = pick(PATTERNS);
-  const islandCenters = [];
-  if (pattern.id === 'islands') {
-    const cols = Math.ceil(teamCount / 2), rows = 2; let idx = 0;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      if (idx >= teamCount) break;
-      islandCenters.push({ x: (W / (cols + 1)) * (c + 1), y: 52 + ((H - 66) / (rows + 1)) * (r + 1), team: idx++ });
-    }
-  }
-  tCfg = { colors, teamCount, pattern, cellSize: 28, ballsPerTeam: 3, islandCenters };
-  tSpeeds = Array.from({ length: teamCount }, () => rand(10.0, 14.0));
-  tAlive = new Array(teamCount).fill(true);
-  tTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
-  tWinner = -1;
-
-  tCells = [];
-  tCols = Math.floor((W - 32) / tCfg.cellSize);
-  tRows = Math.floor((H - 66) / tCfg.cellSize);
-  for (let r = 0; r < tRows; r++) for (let c = 0; c < tCols; c++) {
-    const x = 16 + c * tCfg.cellSize, y = 52 + r * tCfg.cellSize;
-    tCells.push({ x, y, cx: x + tCfg.cellSize * 0.5, cy: y + tCfg.cellSize * 0.5, s: tCfg.cellSize, r, c, team: getPatternTeam(x + tCfg.cellSize * 0.5, y + tCfg.cellSize * 0.5, tCfg) });
-  }
-  tBalls = [];
-  for (let t = 0; t < teamCount; t++) {
-    const own = tCells.filter(cell => cell.team === t);
-    for (let k = 0; k < tCfg.ballsPerTeam; k++) {
-      const chosen = own.length ? own[Math.floor(((k + 0.5) / tCfg.ballsPerTeam) * own.length)] : { cx: W / 2, cy: H / 2 };
-      const ang = rand(0, Math.PI * 2);
-      tBalls.push({ x: chosen.cx, y: chosen.cy, vx: Math.cos(ang) * tSpeeds[t], vy: Math.sin(ang) * tSpeeds[t], r: 9.0, team: t });
-    }
-  }
-  pickNextSlowedTerritoryTeam();
-}
-function updateTerritory() {
-  const counts = getTerritoryCounts();
-  const mults = getTerritorySpeedMults(counts);
-  if (tWinner === -1) {
-    for (let t = 0; t < tCfg.teamCount; t++) {
-      if (tAlive[t] && counts[t] === 0 && !(t === tSlowed && (activeElapsedSec - tSlowedAt) < MIN_DELAY_SEC)) eliminateTerritoryTeam(t);
-    }
-    if (tSlowed !== -1 && tAlive[tSlowed] && (activeElapsedSec - tSlowedAt) >= MIN_DELAY_SEC && activeElapsedSec >= tSlowedTarget && getTerritoryCounts()[tSlowed] === 0) {
-      eliminateTerritoryTeam(tSlowed);
-    }
-  } else if (!roundFinished) {
-    roundFinished = true; winHoldSec = 0;
-    if (isRecording) stopRecordingRound();
-    scheduleNextIfRunning(500);
-  }
-  const minX = 25, maxX = W - 25, minY = 61, maxY = H - 23;
-  const canFinishSlowed = tSlowed !== -1 && tAlive[tSlowed] && (activeElapsedSec - tSlowedAt) >= MIN_DELAY_SEC && activeElapsedSec >= tSlowedTarget;
-  for (const b of tBalls) {
-    const cUnder = getTerritoryCellAt(b.x, b.y);
-    if (cUnder && tAlive[cUnder.team]) b.team = cUnder.team;
-    const sp = (tSpeeds[b.team] || 11.0) * (mults[b.team] || 1.0);
-    if (canFinishSlowed && b.team !== tSlowed && Math.random() < 0.3) {
-      const sCells = tCells.filter(c => c.team === tSlowed);
-      if (sCells.length) {
-        const tc = sCells[Math.floor(Math.random() * sCells.length)];
-        const dx = tc.cx - b.x, dy = tc.cy - b.y, d = Math.hypot(dx, dy) || 1;
-        b.vx += (dx / d) * 2.8; b.vy += (dy / d) * 2.8;
-      }
-    }
-    const mag = Math.hypot(b.vx, b.vy) || 1;
-    b.vx = (b.vx / mag) * sp; b.vy = (b.vy / mag) * sp;
-    for (let s = 0; s < 3; s++) {
-      let candX = b.x + b.vx / 3, candY = b.y + b.vy / 3;
-      if (candX < minX) { candX = minX; b.vx = Math.abs(b.vx); } else if (candX > maxX) { candX = maxX; b.vx = -Math.abs(b.vx); }
-      if (candY < minY) { candY = minY; b.vy = Math.abs(b.vy); } else if (candY > maxY) { candY = maxY; b.vy = -Math.abs(b.vy); }
-      let hit = null;
-      for (let i = 0; i < tCells.length; i++) {
-        const cell = tCells[i];
-        if (cell.team !== b.team && tAlive[cell.team] && Math.hypot(candX - cell.cx, candY - cell.cy) < tCfg.cellSize * 0.5 + b.r * 0.85) { hit = cell; break; }
-      }
-      if (hit) {
-        hit.team = b.team;
-        const dx = candX - hit.cx, dy = candY - hit.cy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-        const dot = b.vx * ux + b.vy * uy;
-        if (dot < 0) { b.vx -= 2 * dot * ux; b.vy -= 2 * dot * uy; } else { b.vx = -b.vx; b.vy = -b.vy; }
-      } else {
-        b.x = candX; b.y = candY;
-        const after = getTerritoryCellAt(b.x, b.y);
-        if (after && tAlive[after.team]) b.team = after.team;
-      }
-    }
-  }
-  removeTerritoryIslands();
-  document.getElementById('hudExtraInfo').innerHTML = `Живых: <strong>${tAlive.filter(Boolean).length}/${tCfg.teamCount}</strong> · Замедлен: <strong>${tSlowed !== -1 ? '#' + (tSlowed + 1) : '—'}</strong>`;
-  const countsNow = getTerritoryCounts(), totalC = tCells.length || 1, gridEl = document.getElementById('teamsHud');
-  gridEl.innerHTML = '';
-  for (let t = 0; t < tCfg.teamCount; t++) {
-    const alive = tAlive[t], isSlow = alive && t === tSlowed && tWinner === -1;
-    const card = document.createElement('div');
-    card.className = `team-card ${!alive ? 'dead' : ''} ${isSlow ? 'slowed' : ''}`;
-    card.innerHTML = `<div class="team-head"><span><span class="swatch" style="background:${tCfg.colors[t]}"></span>Цвет #${t + 1}</span><span>${((countsNow[t] / totalC) * 100).toFixed(1)}%</span></div><div class="team-stats"><span>${Math.round((tSpeeds[t] || 0) * (mults[t] || 1) * 60)} px/s</span><span>${alive ? (isSlow ? 'Замедлен' : 'В бою') : 'Выбыл'}</span></div>`;
-    gridEl.appendChild(card);
-  }
-}
-function drawTerritory() {
-  ctx.fillStyle = '#06080d'; ctx.fillRect(0, 0, W, H);
-  const counts = getTerritoryCounts();
-  for (let i = 0; i < tCells.length; i++) {
-    const c = tCells[i];
-    ctx.fillStyle = tCfg.colors[c.team];
-    ctx.fillRect(c.x, c.y, c.s, c.s);
-    ctx.strokeStyle = 'rgba(6,8,13,0.45)'; ctx.lineWidth = 1;
-    ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.s - 1, c.s - 1);
-  }
-  let bx = 16; const barW = W - 32, total = tCells.length || 1;
-  ctx.fillStyle = '#151924'; ctx.fillRect(bx, 12, barW, 24);
-  for (let t = 0; t < tCfg.teamCount; t++) if (tAlive[t]) { const sw = (counts[t] / total) * barW; ctx.fillStyle = tCfg.colors[t]; ctx.fillRect(bx, 12, sw, 24); bx += sw; }
-  for (const b of tBalls) {
-    ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-    ctx.fillStyle = tCfg.colors[b.team]; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore();
-  }
-}
-
-// ==================== 2. ПОБЕГ ИЗ КОЛЕЦ ====================
+// ==================== 1. ПОБЕГ ИЗ КОЛЕЦ (16:9, ОЧЕНЬ СЛАБАЯ ГРАВИТАЦИЯ) ====================
 const GRADIENT_THEMES = [
   ['#ff9e00', '#ff5400', '#7b2cbf', '#3a86ff', '#00e5ff'],
   ['#ff006e', '#fb5607', '#ffbe0b', '#06d6a0', '#118ab2'],
   ['#00f5d4', '#00bbf9', '#9b5de5', '#f15bb5', '#fee440'],
-  ['#ff2a55', '#ff7b00', '#ffd000', '#00e676', '#2979ff'],
-  ['#aeea00', '#00e5ff', '#651fff', '#ff1744', '#ffab00'],
-  ['#f72585', '#b5179e', '#7209b7', '#4361ee', '#4cc9f0']
+  ['#ff2a55', '#ff7b00', '#ffd000', '#00e676', '#2979ff']
 ];
 let rRings = [], rBall = null, rTrail = [], rParticles = [];
 let sharedBaseOmega = 1.2, sharedCurOmega = 1.2, sharedDir = 1, speedShiftTimer = 0, nextSpeedShiftSec = 2.4;
-let userBallMult = 1.0, userRingMult = 1.0, userGravMult = 1.0;
-
-function lerpHex(a, b, t) {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * t);
-  const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * t);
-  const bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * t);
-  return `rgb(${r},${g},${bl})`;
-}
-function sampleGrad(stops, t) {
-  const s = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.floor(s);
-  return i >= stops.length - 1 ? stops[stops.length - 1] : lerpHex(stops[i], stops[i + 1], s - i);
-}
-function normAng(a) { return ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); }
-function inGap(ang, center, half) { return Math.abs(Math.atan2(Math.sin(ang - center), Math.cos(ang - center))) <= half; }
 
 function initRingsRound() {
   speedShiftTimer = 0; nextSpeedShiftSec = rand(1.6, 3.4); rTrail = []; rParticles = [];
@@ -678,16 +357,26 @@ function initRingsRound() {
   for (let i = 0; i < count; i++) {
     rRings.push({ r: innerR + i * stepR, width: lineW, color: sampleGrad(gradStops, i / Math.max(1, count - 1)), angle: normAng(baseStart + i * 0.14), gapHalf: rand(0.66, 0.94) * 0.5, broken: false, pulse: 0 });
   }
-  const sp = Math.random() < 0.5 ? rand(300, 390) : rand(410, 520), ja = rand(0, Math.PI * 2);
-  rBall = { x: CX + rand(-6, 6), y: CY + rand(-6, 6), vx: Math.cos(ja) * sp, vy: Math.sin(ja) * sp, r: 10.5, baseSpeed: sp, gapPull: rand(140, 230), glow: gradStops[0] };
+  const sp = rand(310, 420), ja = rand(0, Math.PI * 2);
+  // ЕЩЁ СИЛЬНЕЕ УМЕНЬШЕНА ГРАВИТАЦИЯ ДО МИНИМУМА (40–70), шарик летит естественно
+  rBall = { x: CX + rand(-6, 6), y: CY + rand(-6, 6), vx: Math.cos(ja) * sp, vy: Math.sin(ja) * sp, r: 10.5, baseSpeed: sp, gapPull: rand(40, 70), glow: gradStops[0] };
   document.getElementById('gradPreviewBar').style.background = `linear-gradient(90deg, ${gradStops.join(', ')})`;
 }
-function onAllRingsGone() {
-  if (roundFinished) return;
-  roundFinished = true; winHoldSec = 0;
-  if (isRecording) stopRecordingRound();
-  scheduleNextIfRunning(350);
+
+function lerpHex(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * t);
+  const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * t);
+  const bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * t);
+  return `rgb(${r},${g},${bl})`;
 }
+function sampleGrad(stops, t) {
+  const s = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.floor(s);
+  return i >= stops.length - 1 ? stops[stops.length - 1] : lerpHex(stops[i], stops[i + 1], s - i);
+}
+function normAng(a) { return ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); }
+function inGap(ang, center, half) { return Math.abs(Math.atan2(Math.sin(ang - center), Math.cos(ang - center))) <= half; }
+
 function updateRings(rawDt) {
   speedShiftTimer += rawDt;
   if (speedShiftTimer >= nextSpeedShiftSec) {
@@ -696,16 +385,16 @@ function updateRings(rawDt) {
     const sp = Math.max(260, Math.min(580, rBall.baseSpeed * (Math.random() < 0.5 ? rand(0.82, 0.95) : rand(1.1, 1.28))));
     const m = Math.hypot(rBall.vx, rBall.vy) || 1; rBall.vx = (rBall.vx / m) * sp; rBall.vy = (rBall.vy / m) * sp;
   }
-  const omegaStep = sharedCurOmega * sharedDir * userRingMult * rawDt;
+  const omegaStep = sharedCurOmega * sharedDir * rawDt;
   for (const ring of rRings) {
     if (!ring.broken) { ring.angle = normAng(ring.angle + omegaStep); if (ring.pulse > 0) ring.pulse = Math.max(0, ring.pulse - rawDt * 4); }
   }
-  const dt = (rawDt * userBallMult) / 4;
+  const dt = rawDt / 4;
   for (let s = 0; s < 4; s++) {
     const active = rRings.find(r => !r.broken);
     if (active) {
       const gx = CX + Math.cos(active.angle) * active.r, gy = CY + Math.sin(active.angle) * active.r;
-      const dx = gx - rBall.x, dy = gy - rBall.y, d = Math.hypot(dx, dy) || 1, pull = rBall.gapPull * userGravMult;
+      const dx = gx - rBall.x, dy = gy - rBall.y, d = Math.hypot(dx, dy) || 1, pull = rBall.gapPull;
       rBall.vx += (dx / d) * pull * dt; rBall.vy += (dy / d) * pull * dt;
     }
     const curSp = Math.hypot(rBall.vx, rBall.vy), minSp = rBall.baseSpeed * 0.95, maxSp = rBall.baseSpeed * 1.55;
@@ -728,7 +417,11 @@ function updateRings(rawDt) {
             const bSp = Math.max(rBall.baseSpeed, Math.hypot(rBall.vx, rBall.vy)) * rand(1.03, 1.1);
             const oa = Math.atan2(dy, dx) + rand(-0.25, 0.25);
             rBall.vx = Math.cos(oa) * bSp; rBall.vy = Math.sin(oa) * bSp;
-            if (!rRings.some(r => !r.broken)) onAllRingsGone();
+            if (!rRings.some(r => !r.broken)) {
+              roundFinished = true; winHoldSec = 0;
+              if (isRecording) stopRecordingRound();
+              scheduleNextIfRunning(350);
+            }
           }
         } else if (prevDist <= outerB) {
           const nx = dx / dist, ny = dy / dist;
@@ -739,7 +432,7 @@ function updateRings(rawDt) {
         }
       }
     } else {
-      if (!roundFinished) onAllRingsGone();
+      if (!roundFinished) { roundFinished = true; scheduleNextIfRunning(350); }
       if (rBall.x - rBall.r < 20) { rBall.x = 20 + rBall.r; rBall.vx = Math.abs(rBall.vx); }
       if (rBall.x + rBall.r > W - 20) { rBall.x = W - 20 - rBall.r; rBall.vx = -Math.abs(rBall.vx); }
       if (rBall.y - rBall.r < 20) { rBall.y = 20 + rBall.r; rBall.vy = Math.abs(rBall.vy); }
@@ -754,11 +447,10 @@ function updateRings(rawDt) {
     if (p.life <= 0) rParticles.splice(i, 1);
   }
   const left = rRings.filter(r => !r.broken).length;
-  document.getElementById('hudExtraInfo').innerHTML = `Колец: <strong>${left}/${rRings.length}</strong> · Скорость колец: <strong>${(sharedCurOmega * userRingMult).toFixed(2)}</strong> (${sharedDir > 0 ? '↻' : '↺'})`;
-  document.getElementById('teamsHud').innerHTML = '';
+  document.getElementById('hudExtraInfo').innerHTML = `Колец осталось: <strong>${left}/${rRings.length}</strong> · Направление: <strong>${sharedDir > 0 ? '↻' : '↺'}</strong>`;
 }
 function drawRings() {
-  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, W, H);
   for (const ring of rRings) {
     if (ring.broken) continue;
     ctx.save(); ctx.beginPath(); ctx.arc(CX, CY, ring.r, ring.angle + ring.gapHalf, ring.angle + Math.PI * 2 - ring.gapHalf);
@@ -776,266 +468,313 @@ function drawRings() {
   ctx.beginPath(); ctx.arc(rBall.x, rBall.y, rBall.r, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
 }
 
-// ==================== 3. СТЕРЖЕНЬ И ШАРИКИ ====================
-const SPINNER_COLORS = ['#ff1744', '#00e5ff', '#ffea00', '#00e676', '#d500f9', '#ff6d00', '#2979ff', '#ff2e93', '#aeea00', '#1de9b6'];
-let sBar = null, sBalls = [], sSparks = [], sTargetEnd = 36, sShiftTimer = 0, sNextShift = 2.5;
+// ==================== 2. СПИРАЛЬНЫЙ ЛАБИРИНТ С СОТАМИ (КАК НА ФОТО) ====================
+let sBall = null, sSpiralTurns = 4.8, sHexagons = [], sMaxRadius = 260, sBarAngle = 0;
+let sBrokenCount = 0, sTotalHex = 0;
 
-function initSpinnerRound() {
-  sTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
-  sShiftTimer = 0; sNextShift = rand(2.0, 3.6); sSparks = [];
-  const dir = Math.random() < 0.5 ? 1 : -1;
-  const omega = dir * rand(1.5, 3.1);
-  sBar = { angle: rand(0, Math.PI * 2), baseOmega: omega, curOmega: omega, halfLen: rand(155, 205), thickness: 12, color: '#ffffff' };
-  const startCount = 6;
-  sBalls = [];
-  for (let i = 0; i < startCount; i++) {
-    const ang = (Math.PI * 2 * i) / startCount + rand(-0.2, 0.2);
-    const dist = rand(190, 270), sp = rand(340, 480), vAng = ang + rand(1.1, 2.1);
-    sBalls.push({ x: CX + Math.cos(ang) * dist, y: CY + Math.sin(ang) * dist, vx: Math.cos(vAng) * sp, vy: Math.sin(vAng) * sp, r: 11, baseSpeed: sp, color: SPINNER_COLORS[i % SPINNER_COLORS.length], hitCooldown: 0 });
-  }
-}
-function closestPointOnSpinner(px, py) {
-  const ux = Math.cos(sBar.angle), uy = Math.sin(sBar.angle);
-  const relX = px - CX, relY = py - CY;
-  const proj = Math.max(-sBar.halfLen, Math.min(sBar.halfLen, relX * ux + relY * uy));
-  const cx = CX + ux * proj, cy = CY + uy * proj;
-  const dx = px - cx, dy = py - cy, dist = Math.hypot(dx, dy) || 0.001;
-  return { cx, cy, nx: dx / dist, ny: dy / dist, dist };
-}
-function updateSpinner(rawDt) {
-  sShiftTimer += rawDt;
-  if (sShiftTimer >= sNextShift) {
-    sShiftTimer = 0; sNextShift = rand(2.0, 3.6);
-    const flip = Math.random() < 0.2 ? -1 : 1;
-    sBar.curOmega = Math.max(-4.5, Math.min(4.5, sBar.baseOmega * rand(0.75, 1.35) * flip));
-  }
-  sBar.angle = normAng(sBar.angle + sBar.curOmega * rawDt);
-  if (!roundFinished && activeElapsedSec >= sTargetEnd) {
-    roundFinished = true; winHoldSec = 0;
-    if (isRecording) stopRecordingRound();
-    scheduleNextIfRunning(400);
-  }
-  const minX = 24, maxX = W - 24, minY = 24, maxY = H - 24, hitDist = sBar.thickness * 0.5 + 11, spawnedThisStep = [];
-  for (const b of sBalls) {
-    if (b.hitCooldown > 0) b.hitCooldown = Math.max(0, b.hitCooldown - rawDt);
-    const mag = Math.hypot(b.vx, b.vy) || 1;
-    b.vx = (b.vx / mag) * b.baseSpeed; b.vy = (b.vy / mag) * b.baseSpeed;
-    b.x += b.vx * rawDt; b.y += b.vy * rawDt;
-    if (b.x - b.r < minX) { b.x = minX + b.r; b.vx = Math.abs(b.vx); } else if (b.x + b.r > maxX) { b.x = maxX - b.r; b.vx = -Math.abs(b.vx); }
-    if (b.y - b.r < minY) { b.y = minY + b.r; b.vy = Math.abs(b.vy); } else if (b.y + b.r > maxY) { b.y = maxY - b.r; b.vy = -Math.abs(b.vy); }
-    const cp = closestPointOnSpinner(b.x, b.y);
-    if (cp.dist < hitDist && b.hitCooldown <= 0) {
-      b.hitCooldown = 0.14; b.x = cp.cx + cp.nx * (hitDist + 1); b.y = cp.cy + cp.ny * (hitDist + 1);
-      const dot = b.vx * cp.nx + b.vy * cp.ny;
-      if (dot < 0) { b.vx -= 2 * dot * cp.nx; b.vy -= 2 * dot * cp.ny; }
-      const rOnBar = Math.hypot(cp.cx - CX, cp.cy - CY);
-      b.vx += (-cp.ny) * sBar.curOmega * rOnBar * 0.25; b.vy += cp.nx * sBar.curOmega * rOnBar * 0.25;
-      const nextCol = pick(SPINNER_COLORS.filter(col => col !== b.color)) || SPINNER_COLORS[0];
-      b.color = nextCol; sBar.color = nextCol;
-      for (let k = 0; k < 10; k++) { const a = rand(0, Math.PI * 2), spd = rand(50, 170); sSparks.push({ x: cp.cx, y: cp.cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 1, color: nextCol }); }
-      if (sBalls.length < 28 && Math.random() < 0.55) {
-        const nAng = rand(0, Math.PI * 2);
-        spawnedThisStep.push({ x: b.x + cp.nx * 8, y: b.y + cp.ny * 8, vx: Math.cos(nAng) * b.baseSpeed, vy: Math.sin(nAng) * b.baseSpeed, r: b.r, baseSpeed: b.baseSpeed, color: nextCol, hitCooldown: 0.22 });
+function initSpiralRound() {
+  sMaxRadius = Math.min(W, H) * 0.42;
+  sSpiralTurns = rand(4.2, 5.5);
+  sBarAngle = 0;
+  sBrokenCount = 0;
+  sHexagons = [];
+
+  const turnDist = sMaxRadius / sSpiralTurns;
+  const hexSide = 7.5;
+  const rStep = hexSide * 1.5;
+
+  for (let r = 24; r < sMaxRadius; r += rStep) {
+    const circum = 2 * Math.PI * r;
+    const count = Math.floor(circum / (hexSide * 1.7));
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const expectedTurn = (sSpiralTurns * r) / sMaxRadius;
+      const spiralA = expectedTurn * Math.PI * 2;
+      const spiralDiff = Math.abs(Math.atan2(Math.sin(a - spiralA), Math.cos(a - spiralA)));
+
+      if (spiralDiff > 0.28) {
+        const hx = CX + Math.cos(a) * r;
+        const hy = CY + Math.sin(a) * r;
+        sHexagons.push({ x: hx, y: hy, r: r, angle: a, size: hexSide, broken: false, col: `hsl(${(200 + r * 0.3) % 360}, 90%, 55%)` });
       }
     }
   }
-  for (const nb of spawnedThisStep) sBalls.push(nb);
-  for (let i = sSparks.length - 1; i >= 0; i--) { const sp = sSparks[i]; sp.x += sp.vx * rawDt; sp.y += sp.vy * rawDt; sp.life -= rawDt * 2.4; if (sp.life <= 0) sSparks.splice(i, 1); }
-  document.getElementById('hudExtraInfo').innerHTML = `Шариков: <strong>${sBalls.length}</strong> · Скорость стержня: <strong>${Math.abs(sBar.curOmega).toFixed(2)} rad/s</strong>`;
-  document.getElementById('teamsHud').innerHTML = '';
-}
-function drawSpinner() {
-  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
-  for (const sp of sSparks) { ctx.save(); ctx.globalAlpha = Math.max(0, sp.life); ctx.fillStyle = sp.color; ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
-  const ux = Math.cos(sBar.angle), uy = Math.sin(sBar.angle);
-  ctx.save(); ctx.beginPath(); ctx.moveTo(CX - ux * sBar.halfLen, CY - uy * sBar.halfLen); ctx.lineTo(CX + ux * sBar.halfLen, CY + uy * sBar.halfLen);
-  ctx.strokeStyle = sBar.color; ctx.lineWidth = sBar.thickness; ctx.lineCap = 'round'; ctx.shadowColor = sBar.color; ctx.shadowBlur = 16; ctx.stroke(); ctx.restore();
-  for (const b of sBalls) {
-    ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fillStyle = b.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore();
-  }
+  sTotalHex = sHexagons.length;
+
+  const startA = (sSpiralTurns - 0.15) * Math.PI * 2;
+  sBall = {
+    x: CX + Math.cos(startA) * (sMaxRadius - 12),
+    y: CY + Math.sin(startA) * (sMaxRadius - 12),
+    vx: -Math.cos(startA + 0.5) * 140,
+    vy: -Math.sin(startA + 0.5) * 140,
+    r: 12
+  };
 }
 
-// ==================== 4. МАЯТНИКОВЫЕ ОРБИТЫ ====================
-let pOrbs = [], pFlashes = [], pTargetEnd = 34, pShiftTimer = 0, pNextShift = 2.6, pGravity = 280;
+function updateSpiral(dt) {
+  sBarAngle += 0.24 * dt;
+  const speed = 250;
+  const dx = sBall.x - CX, dy = sBall.y - CY, dist = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
 
-function initPendulumRound() {
-  pTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
-  pShiftTimer = 0; pNextShift = rand(2.2, 3.8); pFlashes = [];
-  pGravity = rand(220, 360);
-  const count = Math.floor(rand(6, 10));
-  const palette = pickDistinctColors(count);
-  pOrbs = [];
-  for (let i = 0; i < count; i++) {
-    const ang = (Math.PI * 2 * i) / count + rand(-0.18, 0.18);
-    const radius = rand(120, 260);
-    const tangSpeed = (Math.random() < 0.5 ? 1 : -1) * rand(170, 290);
-    const ox = CX + Math.cos(ang) * radius;
-    const oy = CY + Math.sin(ang) * radius;
-    const tx = -Math.sin(ang), ty = Math.cos(ang);
-    pOrbs.push({
-      x: ox, y: oy,
-      vx: tx * tangSpeed + rand(-40, 40),
-      vy: ty * tangSpeed + rand(-40, 40),
-      r: rand(10, 14),
-      color: palette[i],
-      trail: []
-    });
+  const turn = (dist / sMaxRadius) * sSpiralTurns;
+  const targetA = turn * Math.PI * 2 + sBarAngle;
+  const tangX = -Math.sin(targetA), tangY = Math.cos(targetA);
+
+  sBall.vx = sBall.vx * 0.9 + (tangX * -speed - (dx / dist) * 120) * 0.1;
+  sBall.vy = sBall.vy * 0.9 + (tangY * -speed - (dy / dist) * 120) * 0.1;
+
+  sBall.x += sBall.vx * dt;
+  sBall.y += sBall.vy * dt;
+
+  for (const h of sHexagons) {
+    if (!h.broken && Math.hypot(sBall.x - h.x, sBall.y - h.y) < sBall.r + h.size * 1.1) {
+      h.broken = true; sBrokenCount++;
+    }
   }
-}
-function updatePendulum(rawDt) {
-  pShiftTimer += rawDt;
-  if (pShiftTimer >= pNextShift) {
-    pShiftTimer = 0; pNextShift = rand(2.2, 3.8);
-    pGravity = Math.max(140, Math.min(480, pGravity * rand(0.75, 1.3)));
-  }
-  if (!roundFinished && activeElapsedSec >= pTargetEnd) {
+
+  const prog = sTotalHex > 0 ? Math.round((sBrokenCount / sTotalHex) * 100) : 100;
+  document.getElementById('hudExtraInfo').innerHTML = `Разбито: <strong>${sBrokenCount}/${sTotalHex} сотых блоков</strong> · Прогресс: <strong>${prog}%</strong>`;
+
+  if (dist < 26 && !roundFinished) {
     roundFinished = true; winHoldSec = 0;
     if (isRecording) stopRecordingRound();
     scheduleNextIfRunning(400);
   }
-  const minX = 36, maxX = W - 36, minY = 36, maxY = H - 36;
-  for (let i = 0; i < pOrbs.length; i++) {
-    const a = pOrbs[i];
-    const toCx = CX - a.x, toCy = CY - a.y, distC = Math.hypot(toCx, toCy) || 1;
-    a.vx += (toCx / distC) * pGravity * rawDt;
-    a.vy += (toCy / distC) * pGravity * rawDt;
-
-    for (let j = i + 1; j < pOrbs.length; j++) {
-      const b = pOrbs[j];
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, minD = a.r + b.r + 2;
-      if (d < minD) {
-        const nx = dx / d, ny = dy / d, overlap = (minD - d) * 0.5;
-        a.x -= nx * overlap; a.y -= ny * overlap; b.x += nx * overlap; b.y += ny * overlap;
-        const rvx = b.vx - a.vx, rvy = b.vy - a.vy, sep = rvx * nx + rvy * ny;
-        if (sep < 0) {
-          a.vx += nx * sep * 0.92; a.vy += ny * sep * 0.92;
-          b.vx -= nx * sep * 0.92; b.vy -= ny * sep * 0.92;
-        }
-        pFlashes.push({ x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5, r: 8, life: 1, color: a.color });
-      }
-    }
-
-    a.x += a.vx * rawDt; a.y += a.vy * rawDt;
-    if (a.x - a.r < minX) { a.x = minX + a.r; a.vx = Math.abs(a.vx) * 0.95; }
-    else if (a.x + a.r > maxX) { a.x = maxX - a.r; a.vx = -Math.abs(a.vx) * 0.95; }
-    if (a.y - a.r < minY) { a.y = minY + a.r; a.vy = Math.abs(a.vy) * 0.95; }
-    else if (a.y + a.r > maxY) { a.y = maxY - a.r; a.vy = -Math.abs(a.vy) * 0.95; }
-
-    a.trail.push({ x: a.x, y: a.y });
-    if (a.trail.length > 16) a.trail.shift();
-  }
-  for (let i = pFlashes.length - 1; i >= 0; i--) {
-    const f = pFlashes[i]; f.r += 110 * rawDt; f.life -= 2.5 * rawDt;
-    if (f.life <= 0) pFlashes.splice(i, 1);
-  }
-  document.getElementById('hudExtraInfo').innerHTML = `Сфер: <strong>${pOrbs.length}</strong> · Тяготение: <strong>${Math.round(pGravity)}</strong>`;
-  document.getElementById('teamsHud').innerHTML = '';
-}
-function drawPendulum() {
-  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
-  // Мягкий центр притяжения
-  ctx.save(); ctx.beginPath(); ctx.arc(CX, CY, 6, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fill(); ctx.restore();
-
-  for (const f of pFlashes) {
-    ctx.save(); ctx.globalAlpha = Math.max(0, f.life * 0.65); ctx.strokeStyle = f.color; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  }
-  for (const orb of pOrbs) {
-    for (let i = 0; i < orb.trail.length; i++) {
-      const pt = orb.trail[i], ratio = (i + 1) / orb.trail.length;
-      ctx.save(); ctx.globalAlpha = ratio * 0.35; ctx.fillStyle = orb.color;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, orb.r * ratio * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    }
-    ctx.save(); ctx.shadowColor = orb.color; ctx.shadowBlur = 16;
-    ctx.beginPath(); ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
-    ctx.fillStyle = orb.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.restore();
-  }
 }
 
-// ==================== 5. ВОЛНОВАЯ МАТРИЦА ====================
-let wNodes = [], wCols = 0, wRows = 0, wPhase = 0, wFreq = 0.018, wSpeed = 4.2, wTargetEnd = 33, wShiftTimer = 0, wNextShift = 2.8, wPalette = [];
-
-function initWaveRound() {
-  wTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
-  wPhase = 0; wShiftTimer = 0; wNextShift = rand(2.4, 4.0);
-  wFreq = rand(0.012, 0.025);
-  wSpeed = (Math.random() < 0.5 ? 1 : -1) * rand(3.2, 6.2);
-  wPalette = pickDistinctColors(6);
-
-  const spacing = 44;
-  const marginX = 90, marginY = 64;
-  wCols = Math.floor((W - marginX * 2) / spacing);
-  wRows = Math.floor((H - marginY * 2) / spacing);
-  const startX = (W - (wCols - 1) * spacing) * 0.5;
-  const startY = (H - (wRows - 1) * spacing) * 0.5;
-
-  wNodes = [];
-  for (let r = 0; r < wRows; r++) {
-    for (let c = 0; c < wCols; c++) {
-      wNodes.push({ bx: startX + c * spacing, by: startY + r * spacing, r, c });
-    }
-  }
-}
-function updateWave(rawDt) {
-  wShiftTimer += rawDt;
-  if (wShiftTimer >= wNextShift) {
-    wShiftTimer = 0; wNextShift = rand(2.4, 4.0);
-    wFreq = Math.max(0.009, Math.min(0.03, wFreq * rand(0.75, 1.35)));
-    wSpeed = (Math.random() < 0.25 ? -wSpeed : wSpeed) * rand(0.85, 1.25);
-  }
-  wPhase += wSpeed * rawDt;
-  if (!roundFinished && activeElapsedSec >= wTargetEnd) {
-    roundFinished = true; winHoldSec = 0;
-    if (isRecording) stopRecordingRound();
-    scheduleNextIfRunning(400);
-  }
-  document.getElementById('hudExtraInfo').innerHTML = `Узлов: <strong>${wNodes.length}</strong> · Темп волны: <strong>${Math.abs(wSpeed).toFixed(1)}</strong>`;
-  document.getElementById('teamsHud').innerHTML = '';
-}
-function drawWave() {
-  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
-  for (const n of wNodes) {
-    const dist = Math.hypot(n.bx - CX, n.by - CY);
-    const waveVal = Math.sin(dist * wFreq - wPhase + (n.c + n.r) * 0.22);
-    const norm = (waveVal + 1) * 0.5; // 0..1
-    const colIdx = Math.min(wPalette.length - 1, Math.floor(norm * wPalette.length));
-    const radius = 3.5 + norm * 8.5;
-    const offsetR = waveVal * 6.5;
-    const ang = Math.atan2(n.by - CY, n.bx - CX);
-    const px = n.bx + Math.cos(ang) * offsetR;
-    const py = n.by + Math.sin(ang) * offsetR;
-
-    ctx.save();
-    ctx.globalAlpha = 0.35 + norm * 0.65;
-    ctx.fillStyle = wPalette[colIdx];
+function drawSpiral() {
+  ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, W, H);
+  for (const h of sHexagons) {
+    if (h.broken) continue;
+    ctx.fillStyle = '#1e3a5f'; ctx.strokeStyle = h.col; ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.arc(px, py, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    for (let i = 0; i < 6; i++) {
+      const ang = (i * Math.PI) / 3;
+      ctx.lineTo(h.x + Math.cos(ang) * h.size, h.y + Math.sin(ang) * h.size);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.beginPath();
+  const steps = 300;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const r = t * sMaxRadius;
+    const ang = t * sSpiralTurns * Math.PI * 2 + sBarAngle;
+    ctx.lineTo(CX + Math.cos(ang) * r, CY + Math.sin(ang) * r);
+  }
+  ctx.stroke();
+
+  ctx.save(); ctx.shadowColor = '#00ffff'; ctx.shadowBlur = 16;
+  ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 3;
+  ctx.strokeRect(CX - 14, CY - 14, 28, 28);
+  ctx.restore();
+
+  ctx.save(); ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 18;
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sBall.x, sBall.y, sBall.r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// ==================== 3. РАЗРУШИТЕЛЬ И УМНОЖИТЕЛЬ БЛОКОВ (SPLITTER) ====================
+let splitBalls = [], splitBlocks = [], splitGates = [];
+
+function initSplitterRound() {
+  splitBalls = [{ x: CX, y: CY + 140, vx: rand(-120, 120), vy: -280, r: 8, col: '#ffffff' }];
+  splitBlocks = [];
+  splitGates = [
+    { x: CX - 130, y: CY - 60, r: 35, mult: 2, label: 'x2', col: '#10b981' },
+    { x: CX + 130, y: CY - 60, r: 35, mult: 3, label: 'x3', col: '#38bdf8' }
+  ];
+
+  const cols = 7, rows = 4, bw = 54, bh = 24, startY = CY - 230;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const bx = CX + (c - (cols - 1) / 2) * (bw + 12);
+      const by = startY + r * (bh + 10);
+      const hp = (rows - r) * 6 + Math.floor(rand(1, 4));
+      splitBlocks.push({ x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh, hp: hp, maxHp: hp, col: `hsl(${(r * 45 + 180) % 360}, 90%, 55%)` });
+    }
+  }
+}
+
+function updateSplitter(dt) {
+  for (let i = splitBalls.length - 1; i >= 0; i--) {
+    const b = splitBalls[i];
+    b.x += b.vx * dt; b.y += b.vy * dt;
+
+    if (b.x - b.r < 30) { b.x = 30 + b.r; b.vx = Math.abs(b.vx); }
+    if (b.x + b.r > W - 30) { b.x = W - 30 - b.r; b.vx = -Math.abs(b.vx); }
+    if (b.y - b.r < 30) { b.y = 30 + b.r; b.vy = Math.abs(b.vy); }
+    if (b.y + b.r > H - 30) { b.y = H - 30 - b.r; b.vy = -Math.abs(b.vy); }
+
+    for (const g of splitGates) {
+      if (Math.hypot(b.x - g.x, b.y - g.y) < g.r + b.r) {
+        for (let k = 1; k < g.mult; k++) {
+          if (splitBalls.length < 50) {
+            splitBalls.push({ x: b.x + rand(-10, 10), y: b.y + rand(-10, 10), vx: b.vx + rand(-50, 50), vy: b.vy + rand(-50, 50), r: b.r, col: g.col });
+          }
+        }
+        b.col = g.col;
+      }
+    }
+
+    for (let k = splitBlocks.length - 1; k >= 0; k--) {
+      const bl = splitBlocks[k];
+      if (b.x + b.r > bl.x && b.x - b.r < bl.x + bl.w && b.y + b.r > bl.y && b.y - b.r < bl.y + bl.h) {
+        bl.hp--;
+        b.vy = -b.vy; b.y += b.vy * dt;
+        if (bl.hp <= 0) splitBlocks.splice(k, 1);
+      }
+    }
+  }
+
+  const left = splitBlocks.length;
+  document.getElementById('hudExtraInfo').innerHTML = `Блоков осталось: <strong>${left}</strong> · Шаров в игре: <strong>${splitBalls.length}</strong>`;
+
+  if (left === 0 && !roundFinished) {
+    roundFinished = true; winHoldSec = 0;
+    if (isRecording) stopRecordingRound();
+    scheduleNextIfRunning(400);
+  }
+}
+
+function drawSplitter() {
+  ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, W, H);
+  for (const g of splitGates) {
+    ctx.save(); ctx.shadowColor = g.col; ctx.shadowBlur = 12;
+    ctx.strokeStyle = g.col; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(g.label, g.x, g.y); ctx.restore();
+  }
+  for (const bl of splitBlocks) {
+    ctx.fillStyle = bl.col; ctx.fillRect(bl.x, bl.y, bl.w, bl.h);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(bl.hp, bl.x + bl.w / 2, bl.y + bl.h / 2);
+  }
+  for (const b of splitBalls) {
+    ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// ==================== 4. ЗАХВАТ СЕКТОРОВ ПО КРУГУ (CONQUEST) ====================
+let cSectors = [], cTeams = [];
+
+function initConquestRound() {
+  cTeams = [
+    { id: 0, name: 'Синие', col: '#38bdf8', balls: [] },
+    { id: 1, name: 'Красные', col: '#ef4444', balls: [] },
+    { id: 2, name: 'Зелёные', col: '#10b981', balls: [] },
+    { id: 3, name: 'Жёлтые', col: '#fbbf24', balls: [] }
+  ];
+  cSectors = [];
+  const totalSec = 64, rInner = 60, rOuter = Math.min(W, H) * 0.38;
+  for (let i = 0; i < totalSec; i++) {
+    const t = Math.floor(i / (totalSec / 4)) % 4;
+    cSectors.push({ id: i, startA: (i / totalSec) * Math.PI * 2, endA: ((i + 1) / totalSec) * Math.PI * 2, team: t, r1: rInner, r2: rOuter });
+  }
+  for (let t = 0; t < 4; t++) {
+    const a = (t + 0.5) * (Math.PI / 2);
+    for (let k = 0; k < 4; k++) {
+      cTeams[t].balls.push({
+        x: CX + Math.cos(a) * (rInner + 60 + k * 15),
+        y: CY + Math.sin(a) * (rInner + 60 + k * 15),
+        vx: Math.cos(a + rand(-0.4, 0.4)) * rand(180, 260),
+        vy: Math.sin(a + rand(-0.4, 0.4)) * rand(180, 260),
+        r: 8
+      });
+    }
+  }
+}
+
+function updateConquest(dt) {
+  const rOuter = Math.min(W, H) * 0.38;
+  const teamCounts = [0, 0, 0, 0];
+
+  for (const t of cTeams) {
+    for (const b of t.balls) {
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      const dx = b.x - CX, dy = b.y - CY, dist = Math.hypot(dx, dy) || 1;
+
+      if (dist > rOuter - b.r) {
+        const nx = dx / dist, ny = dy / dist;
+        b.x = CX + nx * (rOuter - b.r - 2);
+        const dot = b.vx * nx + b.vy * ny;
+        b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny;
+      }
+      if (dist < 60 + b.r) {
+        const nx = dx / dist, ny = dy / dist;
+        b.x = CX + nx * (60 + b.r + 2);
+        const dot = b.vx * nx + b.vy * ny;
+        b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny;
+      }
+
+      const ang = normAng(Math.atan2(dy, dx));
+      for (const s of cSectors) {
+        if (ang >= s.startA && ang <= s.endA) {
+          s.team = t.id;
+        }
+      }
+    }
+  }
+
+  for (const s of cSectors) teamCounts[s.team]++;
+  const leaderIdx = teamCounts.indexOf(Math.max(...teamCounts));
+  const leadPct = Math.round((teamCounts[leaderIdx] / cSectors.length) * 100);
+
+  document.getElementById('hudExtraInfo').innerHTML = `Лидер: <strong>${cTeams[leaderIdx].name} (${leadPct}%)</strong> · Сектора: Синие ${teamCounts[0]}, Красные ${teamCounts[1]}, Зелёные ${teamCounts[2]}, Жёлтые ${teamCounts[3]}`;
+
+  if ((leadPct >= 85 || activeElapsedSec >= MAX_HARD_CAP_SEC - 0.5) && !roundFinished) {
+    roundFinished = true; winHoldSec = 0;
+    if (isRecording) stopRecordingRound();
+    scheduleNextIfRunning(400);
+  }
+}
+
+function drawConquest() {
+  ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, W, H);
+  const rOuter = Math.min(W, H) * 0.38;
+
+  for (const s of cSectors) {
+    ctx.fillStyle = cTeams[s.team].col;
+    ctx.beginPath();
+    ctx.arc(CX, CY, rOuter, s.startA, s.endA);
+    ctx.arc(CX, CY, 60, s.endA, s.startA, true);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(5,7,12,0.3)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(CX, CY, rOuter, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(CX, CY, 60, 0, Math.PI * 2); ctx.stroke();
+
+  for (const t of cTeams) {
+    for (const b of t.balls) {
+      ctx.save(); ctx.shadowColor = t.col; ctx.shadowBlur = 10;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = t.col; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
   }
 }
 
 // ==================== ОБЩЕЕ УПРАВЛЕНИЕ И ЗАПИСЬ ====================
-function onSliderChange() {
-  userBallMult = parseFloat(document.getElementById('ballSpeedSlider').value) || 1.0;
-  userRingMult = parseFloat(document.getElementById('ringSpeedSlider').value) || 1.0;
-  userGravMult = parseFloat(document.getElementById('gravSlider').value) || 1.0;
-  document.getElementById('ballMultLabel').textContent = `${userBallMult.toFixed(2)}x`;
-  document.getElementById('ringMultLabel').textContent = `${userRingMult.toFixed(2)}x`;
-  document.getElementById('gravMultLabel').textContent = `${userGravMult.toFixed(2)}x`;
-}
 function initCurrentModeRound() {
   activeElapsedSec = 0; roundFinished = false; winHoldSec = 0;
   const isRings = currentAnimMode === 'rings';
+  const aspSelector = document.getElementById('aspectContainer');
+  aspSelector.style.display = isRings ? 'none' : 'flex';
   document.getElementById('gradPreviewBar').style.display = isRings ? 'block' : 'none';
-  document.getElementById('ringsSlidersRow').style.display = isRings ? 'grid' : 'none';
 
-  if (currentAnimMode === 'rings') initRingsRound();
-  else if (currentAnimMode === 'spinner') initSpinnerRound();
-  else if (currentAnimMode === 'pendulum') initPendulumRound();
-  else if (currentAnimMode === 'wave') initWaveRound();
-  else initTerritoryRound();
+  if (currentAnimMode === 'rings') {
+    if (currentAspect !== '16:9') changeCanvasAspect('16:9');
+    initRingsRound();
+  } else if (currentAnimMode === 'spiral') {
+    initSpiralRound();
+  } else if (currentAnimMode === 'splitter') {
+    initSplitterRound();
+  } else if (currentAnimMode === 'conquest') {
+    initConquestRound();
+  }
 }
 function switchAnimationMode(mode) {
   currentAnimMode = mode;
@@ -1055,7 +794,7 @@ function startRecordingRound(sessNum, recNum) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `animation_ballsrings_${currentAnimMode}_${sessNum}_${recNum}.webm`;
+    a.download = `animation_${currentAnimMode}_${sessNum}_${recNum}.webm`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
@@ -1150,18 +889,16 @@ function update() {
   }
 
   if (currentAnimMode === 'rings') updateRings(dt);
-  else if (currentAnimMode === 'spinner') updateSpinner(dt);
-  else if (currentAnimMode === 'pendulum') updatePendulum(dt);
-  else if (currentAnimMode === 'wave') updateWave(dt);
-  else updateTerritory();
+  else if (currentAnimMode === 'spiral') updateSpiral(dt);
+  else if (currentAnimMode === 'splitter') updateSplitter(dt);
+  else if (currentAnimMode === 'conquest') updateConquest(dt);
   updateHud();
 }
 function draw() {
   if (currentAnimMode === 'rings') drawRings();
-  else if (currentAnimMode === 'spinner') drawSpinner();
-  else if (currentAnimMode === 'pendulum') drawPendulum();
-  else if (currentAnimMode === 'wave') drawWave();
-  else drawTerritory();
+  else if (currentAnimMode === 'spiral') drawSpiral();
+  else if (currentAnimMode === 'splitter') drawSplitter();
+  else if (currentAnimMode === 'conquest') drawConquest();
 }
 function loop() { update(); draw(); requestAnimationFrame(loop); }
 
