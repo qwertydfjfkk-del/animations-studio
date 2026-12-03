@@ -1049,25 +1049,53 @@ function switchAnimationMode(mode) {
   initCurrentModeRound();
   updateHud();
 }
+function getSupportedVideoFormat() {
+  const candidates = [
+    { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4', blobType: 'video/mp4' },
+    { mime: 'video/mp4', ext: 'mp4', blobType: 'video/mp4' },
+    { mime: 'video/webm;codecs=vp9', ext: 'webm', blobType: 'video/webm' },
+    { mime: 'video/webm;codecs=vp8', ext: 'webm', blobType: 'video/webm' },
+    { mime: 'video/webm', ext: 'webm', blobType: 'video/webm' }
+  ];
+  for (const item of candidates) {
+    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(item.mime)) {
+      return item;
+    }
+  }
+  return { mime: '', ext: 'mp4', blobType: 'video/mp4' };
+}
+
 function startRecordingRound(sessNum, recNum) {
   if (isRecording) return;
   const stream = canvas.captureStream(60);
-  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-  recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+  const fmt = getSupportedVideoFormat();
+  const options = { videoBitsPerSecond: 8000000 };
+  if (fmt.mime) options.mimeType = fmt.mime;
+
+  recorder = new MediaRecorder(stream, options);
   chunks = [];
-  recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  recorder.ondataavailable = e => {
+    if (e.data && e.data.size > 0) chunks.push(e.data);
+  };
   recorder.onstop = () => {
     isRecording = false;
-    const blob = new Blob(chunks, { type: 'video/webm' });
+    const actualType = recorder.mimeType || fmt.blobType;
+    const isMp4 = actualType.includes('mp4');
+    const ext = isMp4 ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type: actualType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `animation_${currentAnimMode}_${sessNum}_${recNum}.webm`;
-    document.body.appendChild(a); a.click(); a.remove();
+    a.download = `animation_${currentAnimMode}_${sessNum}_${recNum}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
-  recorder.start(); isRecording = true;
+  recorder.start();
+  isRecording = true;
 }
+
 function stopRecordingRound() {
   if (recorder && isRecording && recorder.state !== 'inactive') recorder.stop();
 }
