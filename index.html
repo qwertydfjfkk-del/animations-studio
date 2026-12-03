@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Anim Studio">
 <meta name="theme-color" content="#05070c">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230b101b'/><circle cx='90' cy='90' r='56' fill='none' stroke='%2338bdf8' stroke-width='10' stroke-dasharray='260 92'/><circle cx='90' cy='90' r='16' fill='%23ffffff'/></svg>">
-<title>Animation Studio — Territory, Rings & Rays</title>
+<title>Animation Studio</title>
 <style>
   :root {
     --bg: #05070c;
@@ -250,7 +250,7 @@
     <select id="animModeSelect" onchange="switchAnimationMode(this.value)">
       <option value="territory">1. Захват территории</option>
       <option value="rings">2. Побег из колец (16:9)</option>
-      <option value="rays">3. Лучи и сферы (5 шт.)</option>
+      <option value="rays">3. Лучи и шары (5 шт.)</option>
     </select>
     <span id="roundSummary">Макс. 45.0s</span>
   </div>
@@ -295,19 +295,19 @@
     </div>
   </div>
 
-  <!-- Настройки уникальности для Лучей и сфер -->
+  <!-- Настройки уникальности для Лучей и шаров -->
   <div class="sliders-row" id="raysSlidersRow" style="display:none;">
     <div class="slider-box">
-      <div class="slider-head"><span>Плотность лучей</span><span id="rayDensityLabel">1.00x</span></div>
-      <input type="range" id="rayDensitySlider" min="0.4" max="2.2" step="0.05" value="1.0" oninput="onRaysSliderChange()">
+      <div class="slider-head"><span>Плотность линий</span><span id="rayDensityLabel">1.00x</span></div>
+      <input type="range" id="rayDensitySlider" min="0.5" max="2.2" step="0.05" value="1.0" oninput="onRaysSliderChange()">
     </div>
     <div class="slider-box">
-      <div class="slider-head"><span>Скорость сфер</span><span id="raySpeedLabel">1.00x</span></div>
+      <div class="slider-head"><span>Скорость шаров</span><span id="raySpeedLabel">1.00x</span></div>
       <input type="range" id="raySpeedSlider" min="0.5" max="2.2" step="0.05" value="1.0" oninput="onRaysSliderChange()">
     </div>
     <div class="slider-box">
-      <div class="slider-head"><span>Уникальность (сид)</span><span id="raySeedLabel">#1</span></div>
-      <button class="btn-skip" style="min-height:30px;padding:5px 10px;" onclick="randomizeRaysUniqueness()">Сменить уникальность</button>
+      <div class="slider-head"><span>Уникальность</span><span id="raySeedLabel">#1</span></div>
+      <button class="btn-skip" style="min-height:30px;padding:5px 10px;" onclick="randomizeRaysUniqueness()">Новая уникальность</button>
     </div>
   </div>
 
@@ -328,10 +328,10 @@ const MAX_HARD_CAP_SEC = 45.0;
 const MIN_ROUND_SEC = 28;
 const MAX_ROUND_SEC = 42;
 const MIN_DELAY_SEC = 4.0;
-const REMOTE_SESSION_KEY = 'anim_studio_session_v3';
+const REMOTE_SESSION_KEY = 'anim_studio_session_v5';
 
-let currentAnimMode = 'territory'; // 'territory' | 'rings' | 'rays'
-let currentAspect = '16:9';     // '16:9' | '9:16' | '1:1'
+let currentAnimMode = 'territory';
+let currentAspect = '16:9';
 let activeElapsedSec = 0;
 let lastUpdatePerf = performance.now();
 let roundFinished = false;
@@ -704,7 +704,7 @@ const GRADIENT_THEMES = [
   ['#ff2a55', '#ff7b00', '#ffd000', '#00e676', '#2979ff']
 ];
 let rRings = [], rBall = null, rTrail = [], rParticles = [];
-let sharedBaseOmega = 0.75, sharedCurOmega = 0.75, sharedDir = 1, speedShiftTimer = 0, nextSpeedShiftSec = 2.8;
+let sharedBaseOmega = 0.7, sharedCurOmega = 0.7, sharedDir = 1, speedShiftTimer = 0, nextSpeedShiftSec = 2.8;
 let userBallMult = 1.0, userRingMult = 1.0, userGravMult = 1.0;
 
 function lerpHex(a, b, t) {
@@ -723,8 +723,7 @@ function inGap(ang, center, half) { return Math.abs(Math.atan2(Math.sin(ang - ce
 function initRingsRound() {
   speedShiftTimer = 0; nextSpeedShiftSec = rand(2.2, 3.8); rTrail = []; rParticles = [];
   sharedDir = Math.random() < 0.5 ? 1 : -1;
-  // Кольца крутятся медленно (0.45 - 1.05 rad/s), заметно медленнее шарика
-  sharedBaseOmega = rand(0.45, 1.05);
+  sharedBaseOmega = rand(0.4, 0.95);
   sharedCurOmega = sharedBaseOmega;
 
   const stops = [...pick(GRADIENT_THEMES)];
@@ -738,9 +737,8 @@ function initRingsRound() {
   for (let i = 0; i < count; i++) {
     rRings.push({ r: innerR + i * stepR, width: lineW, color: sampleGrad(gradStops, i / Math.max(1, count - 1)), angle: normAng(baseStart + i * 0.16), gapHalf: rand(0.68, 0.94) * 0.5, broken: false, pulse: 0 });
   }
-  const sp = rand(360, 470), ja = rand(0, Math.PI * 2);
-  // Естественная гравитация вниз (как свободный прыжок внутри кольца), без притягивания в прорезь
-  rBall = { x: CX + rand(-6, 6), y: CY + rand(-6, 6), vx: Math.cos(ja) * sp, vy: Math.sin(ja) * sp, r: 10.5, baseSpeed: sp, gravity: rand(240, 340), glow: gradStops[0] };
+  const sp = rand(370, 480), ja = rand(0, Math.PI * 2);
+  rBall = { x: CX + rand(-6, 6), y: CY + rand(-6, 6), vx: Math.cos(ja) * sp, vy: Math.sin(ja) * sp, r: 10.5, baseSpeed: sp, gravity: rand(220, 320), glow: gradStops[0] };
   document.getElementById('gradPreviewBar').style.background = `linear-gradient(90deg, ${gradStops.join(', ')})`;
 }
 function onAllRingsGone() {
@@ -753,8 +751,8 @@ function updateRings(rawDt) {
   speedShiftTimer += rawDt;
   if (speedShiftTimer >= nextSpeedShiftSec) {
     speedShiftTimer = 0; nextSpeedShiftSec = rand(2.2, 3.8);
-    sharedCurOmega = Math.max(0.3, Math.min(1.35, sharedBaseOmega * rand(0.75, 1.25)));
-    const sp = Math.max(320, Math.min(580, rBall.baseSpeed * rand(0.88, 1.22)));
+    sharedCurOmega = Math.max(0.25, Math.min(1.2, sharedBaseOmega * rand(0.75, 1.25)));
+    const sp = Math.max(330, Math.min(580, rBall.baseSpeed * rand(0.88, 1.22)));
     const m = Math.hypot(rBall.vx, rBall.vy) || 1; rBall.vx = (rBall.vx / m) * sp; rBall.vy = (rBall.vy / m) * sp;
   }
   const omegaStep = sharedCurOmega * sharedDir * userRingMult * rawDt;
@@ -838,14 +836,15 @@ function drawRings() {
   ctx.beginPath(); ctx.arc(rBall.x, rBall.y, rBall.r, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
 }
 
-// ==================== 3. ЛУЧИ И СФЕРЫ (СТАРТ ИЗ 5 ШТУК, КАК НА ВИДЕО) ====================
+// ==================== 3. ЛУЧИ И ШАРЫ (ТОЧНО КАК НА ВИДЕО: 5 ШАРОВ, СРЕЗАНИЕ ЧУЖИХ ЛИНИЙ, ВЫЛЕТ ПОБЕДИТЕЛЯ) ====================
 const RAY_PALETTES = [
-  ['#00e5ff', '#2979ff', '#ff1744', '#00e676', '#ffea00'],
-  ['#ff2e93', '#00e5ff', '#aeea00', '#ff6d00', '#7c4dff'],
-  ['#00f5d4', '#ff006e', '#ffbe0b', '#3a86ff', '#06d6a0']
+  ['#ff2e93', '#22e55f', '#00d8ff', '#ffaa00', '#b44cff'],
+  ['#00f5d4', '#ff006e', '#7cff00', '#3a86ff', '#ffbe0b'],
+  ['#ff3d71', '#00e5ff', '#aeea00', '#ff9100', '#9d4edd']
 ];
-let rayOrbs = [], rayLines = [], raySparks = [], rayTargetEnd = 36;
-let rayDensityMult = 1.0, raySpeedMult = 1.0, raySeed = 1, rayActivePalette = RAY_PALETTES[0];
+let rayOrbs = [], rayLines = [], raySparks = [], rayTargetEnd = 36, rayElimTimer = 0;
+let rayDensityMult = 1.0, raySpeedMult = 1.0, raySeed = 1, rayPalette = RAY_PALETTES[0];
+let rayWinnerEscaped = false;
 
 function onRaysSliderChange() {
   rayDensityMult = parseFloat(document.getElementById('rayDensitySlider').value) || 1.0;
@@ -861,64 +860,82 @@ function randomizeRaysUniqueness() {
 
 function initRaysRound() {
   rayTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
+  rayElimTimer = 0;
   rayLines = [];
   raySparks = [];
-  rayActivePalette = RAY_PALETTES[(raySeed - 1) % RAY_PALETTES.length];
+  rayWinnerEscaped = false;
+  rayPalette = RAY_PALETTES[(raySeed - 1) % RAY_PALETTES.length];
 
   const arenaR = Math.min(W, H) * 0.42;
-  const startCount = 5; // Ровно 5 сфер на старте
+  const startCount = 5; // Ровно 5 шаров на старте
   rayOrbs = [];
   for (let i = 0; i < startCount; i++) {
-    const ang = (Math.PI * 2 * i) / startCount + rand(-0.15, 0.15);
-    const dist = rand(40, arenaR * 0.55);
-    const sp = rand(260, 380);
-    const vAng = ang + rand(0.9, 2.2);
+    const ang = (Math.PI * 2 * i) / startCount + rand(-0.2, 0.2);
+    const dist = rand(45, arenaR * 0.55);
+    const sp = rand(240, 340);
+    const vAng = ang + rand(0.8, 2.3);
     rayOrbs.push({
       id: i,
       x: CX + Math.cos(ang) * dist,
       y: CY + Math.sin(ang) * dist,
       vx: Math.cos(vAng) * sp,
       vy: Math.sin(vAng) * sp,
-      r: 18,
+      r: 22,
       baseSpeed: sp,
-      color: rayActivePalette[i % rayActivePalette.length],
-      rayFanStep: 0
+      color: rayPalette[i % rayPalette.length],
+      fanTick: 0,
+      fanBaseAngle: rand(0, Math.PI * 2),
+      fanSweep: 0.72
     });
   }
 }
 
-function addRaysFan(orb, targetX, targetY) {
-  const count = Math.max(2, Math.round(5 * rayDensityMult));
-  const baseA = Math.atan2(targetY - orb.y, targetX - orb.x);
+function emitFanRaysFromOrb(orb, arenaR) {
+  const count = Math.max(4, Math.round(14 * rayDensityMult));
+  orb.fanBaseAngle += 0.045 * (Math.random() < 0.5 ? 1 : -1);
   for (let k = 0; k < count; k++) {
-    const spread = ((k / Math.max(1, count - 1)) - 0.5) * 0.55;
-    const a = baseA + spread + rand(-0.04, 0.04);
-    const arenaR = Math.min(W, H) * 0.42;
-    const endX = CX + Math.cos(a) * arenaR;
-    const endY = CY + Math.sin(a) * arenaR;
-    rayLines.push({
-      x1: orb.x,
-      y1: orb.y,
-      x2: endX,
-      y2: endY,
-      color: orb.color,
-      alpha: 0.52
-    });
+    const t = count === 1 ? 0.5 : k / (count - 1);
+    const a = orb.fanBaseAngle + (t - 0.5) * orb.fanSweep;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    const ox = orb.x - CX, oy = orb.y - CY;
+    const b = 2 * (ox * dx + oy * dy);
+    const c = ox * ox + oy * oy - arenaR * arenaR;
+    const disc = Math.max(0, b * b - 4 * c);
+    const distHit = (-b + Math.sqrt(disc)) * 0.5;
+    if (distHit > 2) {
+      rayLines.push({
+        x1: orb.x,
+        y1: orb.y,
+        x2: orb.x + dx * distHit,
+        y2: orb.y + dy * distHit,
+        color: orb.color,
+        ownerId: orb.id,
+        alpha: 0.55
+      });
+    }
   }
-  if (rayLines.length > 900) {
-    rayLines.splice(0, rayLines.length - 900);
+  if (rayLines.length > 1400) {
+    rayLines.splice(0, rayLines.length - 1400);
   }
 }
 
-function spawnRaySparks(x, y, color) {
-  for (let i = 0; i < 14; i++) {
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+  if (l2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+}
+
+function spawnRaySparks(x, y, color, count = 18) {
+  for (let i = 0; i < count; i++) {
     const a = rand(0, Math.PI * 2);
-    const sp = rand(60, 220);
+    const sp = rand(50, 210);
     raySparks.push({
       x, y,
       vx: Math.cos(a) * sp,
       vy: Math.sin(a) * sp,
-      size: rand(2, 4.2),
+      size: rand(1.8, 3.8),
       life: 1.0,
       color
     });
@@ -927,11 +944,28 @@ function spawnRaySparks(x, y, color) {
 
 function updateRays(rawDt) {
   const arenaR = Math.min(W, H) * 0.42;
+
   if (!roundFinished && activeElapsedSec >= rayTargetEnd) {
     roundFinished = true; winHoldSec = 0;
     if (isRecording) stopRecordingRound();
     scheduleNextIfRunning(400);
   }
+
+  // Выбывание шаров по очереди, пока не останется 1 победитель
+  if (rayOrbs.length > 1 && !roundFinished) {
+    rayElimTimer += rawDt;
+    const elimInterval = Math.max(4.2, (rayTargetEnd - 5) / 4);
+    if (rayElimTimer >= elimInterval) {
+      rayElimTimer = 0;
+      const idx = Math.floor(Math.random() * rayOrbs.length);
+      const removed = rayOrbs.splice(idx, 1)[0];
+      spawnRaySparks(removed.x, removed.y, removed.color, 45);
+      rayLines = rayLines.filter(ln => ln.ownerId !== removed.id);
+    }
+  }
+
+  const onlyOneLeft = rayOrbs.length === 1;
+  const hasEnemyLinesLeft = rayLines.some(ln => onlyOneLeft && ln.ownerId !== rayOrbs[0].id);
 
   for (let i = 0; i < rayOrbs.length; i++) {
     const b = rayOrbs[i];
@@ -943,23 +977,26 @@ function updateRays(rawDt) {
     b.x += b.vx * rawDt;
     b.y += b.vy * rawDt;
 
-    b.rayFanStep += rawDt * 14 * rayDensityMult;
-    if (b.rayFanStep >= 1) {
-      b.rayFanStep = 0;
-      const aimA = Math.atan2(b.vy, b.vx) + Math.sin(activeElapsedSec * 3 + b.id) * 0.8;
-      rayLines.push({
-        x1: b.x,
-        y1: b.y,
-        x2: CX + Math.cos(aimA) * arenaR,
-        y2: CY + Math.sin(aimA) * arenaR,
-        color: b.color,
-        alpha: 0.32
-      });
-      if (rayLines.length > 900) rayLines.shift();
+    // Пересечение шаром чужих линий/"резинок": они пропадают (срезаются), как на видео
+    for (let k = rayLines.length - 1; k >= 0; k--) {
+      const ln = rayLines[k];
+      if (ln.ownerId !== b.id) {
+        if (distToSegment(b.x, b.y, ln.x1, ln.y1, ln.x2, ln.y2) <= b.r + 3) {
+          rayLines.splice(k, 1);
+        }
+      }
+    }
+
+    b.fanTick += rawDt * 18 * rayDensityMult;
+    if (b.fanTick >= 1) {
+      b.fanTick = 0;
+      emitFanRaysFromOrb(b, arenaR);
     }
 
     const dx = b.x - CX, dy = b.y - CY, dist = Math.hypot(dx, dy) || 0.001;
-    if (dist + b.r > arenaR) {
+    // Когда остался 1 победитель и чужих линий больше нет, он может вылететь через границу
+    const canEscape = onlyOneLeft && !hasEnemyLinesLeft && activeElapsedSec > MIN_ROUND_SEC * 0.6;
+    if (!canEscape && dist + b.r > arenaR) {
       const nx = dx / dist, ny = dy / dist;
       b.x = CX + nx * (arenaR - b.r - 1);
       b.y = CY + ny * (arenaR - b.r - 1);
@@ -968,8 +1005,14 @@ function updateRays(rawDt) {
         b.vx -= 2 * dot * nx;
         b.vy -= 2 * dot * ny;
       }
-      addRaysFan(b, CX - nx * arenaR, CY - ny * arenaR);
-      spawnRaySparks(b.x + nx * b.r, b.y + ny * b.r, b.color);
+      b.fanBaseAngle = Math.atan2(-ny, -nx) + rand(-0.4, 0.4);
+      emitFanRaysFromOrb(b, arenaR);
+      spawnRaySparks(b.x + nx * b.r, b.y + ny * b.r, b.color, 12);
+    } else if (canEscape && dist > arenaR + 80 && !roundFinished) {
+      rayWinnerEscaped = true;
+      roundFinished = true; winHoldSec = 0;
+      if (isRecording) stopRecordingRound();
+      scheduleNextIfRunning(400);
     }
 
     for (let j = i + 1; j < rayOrbs.length; j++) {
@@ -983,20 +1026,18 @@ function updateRays(rawDt) {
           b.vx += nx * sep; b.vy += ny * sep;
           o.vx -= nx * sep; o.vy -= ny * sep;
         }
-        addRaysFan(b, o.x, o.y);
-        addRaysFan(o, b.x, b.y);
-        spawnRaySparks((b.x + o.x) * 0.5, (b.y + o.y) * 0.5, b.color);
+        spawnRaySparks((b.x + o.x) * 0.5, (b.y + o.y) * 0.5, b.color, 14);
       }
     }
   }
 
   for (let i = raySparks.length - 1; i >= 0; i--) {
     const s = raySparks[i];
-    s.x += s.vx * rawDt; s.y += s.vy * rawDt; s.life -= rawDt * 2.2;
+    s.x += s.vx * rawDt; s.y += s.vy * rawDt; s.life -= rawDt * 1.9;
     if (s.life <= 0) raySparks.splice(i, 1);
   }
 
-  document.getElementById('hudExtraInfo').innerHTML = `Сфер: <strong>${rayOrbs.length}</strong> · Лучей: <strong>${rayLines.length}</strong> · Сид: <strong>#${raySeed}</strong>`;
+  document.getElementById('hudExtraInfo').innerHTML = `Шаров: <strong>${rayOrbs.length}</strong> · Линий: <strong>${rayLines.length}</strong> · ${rayWinnerEscaped ? 'Победитель вылетел' : 'В игре'}`;
   document.getElementById('teamsHud').innerHTML = '';
 }
 
@@ -1009,7 +1050,7 @@ function drawRays() {
     ctx.save();
     ctx.globalAlpha = ln.alpha;
     ctx.strokeStyle = ln.color;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
     ctx.moveTo(ln.x1, ln.y1);
     ctx.lineTo(ln.x2, ln.y2);
@@ -1018,7 +1059,7 @@ function drawRays() {
   }
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(CX, CY, arenaR, 0, Math.PI * 2);
@@ -1038,14 +1079,19 @@ function drawRays() {
   for (const b of rayOrbs) {
     ctx.save();
     ctx.shadowColor = b.color;
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = b.color;
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = '#0a0f1a';
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = b.color;
     ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
     ctx.restore();
   }
 }
