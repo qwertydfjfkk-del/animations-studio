@@ -52,7 +52,7 @@
     display: block;
     width: 100%;
     border-radius: 13px;
-    background: #060911;
+    background: #050811;
   }
   .bar {
     width: 100%;
@@ -248,7 +248,7 @@
   <div class="meta">
     <span class="badge" id="statusBadge">РАБОТАЕТ</span>
     <select id="animModeSelect" onchange="switchAnimationMode(this.value)">
-      <option value="rings" selected>1. Спиральные кольца (как на видео)</option>
+      <option value="rings" selected>1. Волновые кольца (как на видео)</option>
       <option value="territory">2. Захват территории</option>
       <option value="rays">3. Резинки и шары (5 шт.)</option>
     </select>
@@ -279,19 +279,19 @@
 
   <div class="grad-preview" id="gradPreviewBar"></div>
 
-  <!-- Настройки для Спиральных колец -->
+  <!-- Настройки для Волновых колец -->
   <div class="sliders-row" id="ringsSlidersRow">
     <div class="slider-box">
-      <div class="slider-head"><span>Скорость вращения колец</span><span id="ringMultLabel">1.00x</span></div>
+      <div class="slider-head"><span>Скорость волны колец</span><span id="ringMultLabel">1.00x</span></div>
       <input type="range" id="ringSpeedSlider" min="0.5" max="1.8" step="0.05" value="1.0" oninput="onRingsSliderChange()">
     </div>
     <div class="slider-box">
       <div class="slider-head"><span>Гравитация шарика</span><span id="gravMultLabel">1.00x</span></div>
-      <input type="range" id="gravSlider" min="0.5" max="1.6" step="0.05" value="1.0" oninput="onRingsSliderChange()">
+      <input type="range" id="gravSlider" min="0.6" max="1.6" step="0.05" value="1.0" oninput="onRingsSliderChange()">
     </div>
     <div class="slider-box">
-      <div class="slider-head"><span>Упругость отскока</span><span id="bounceMultLabel">1.00x</span></div>
-      <input type="range" id="bounceSlider" min="0.85" max="1.15" step="0.01" value="1.0" oninput="onRingsSliderChange()">
+      <div class="slider-head"><span>Прыгучесть (упругость)</span><span id="bounceMultLabel">1.00x</span></div>
+      <input type="range" id="bounceSlider" min="0.92" max="1.08" step="0.01" value="1.0" oninput="onRingsSliderChange()">
     </div>
   </div>
 
@@ -324,7 +324,7 @@ let H = canvas.height;
 let CX = W / 2;
 let CY = H / 2;
 
-const REMOTE_SESSION_KEY = 'anim_studio_session_v6';
+const REMOTE_SESSION_KEY = 'anim_studio_session_v7';
 
 let currentAnimMode = 'rings'; // 'rings' | 'territory' | 'rays'
 let currentAspect = '9:16';
@@ -405,83 +405,116 @@ async function fetchNextSessionNumber() {
   return nextLocal;
 }
 
-// ==================== 1. СПИРАЛЬНЫЕ КОЛЬЦА (ТОЧНАЯ ФИЗИКА ИЗ VIDEO_1.MOV) ====================
-const SPIRAL_PALETTES = [
-  ['#1d4ed8', '#0284c7', '#0d9488', '#10b981', '#34d399'], // Сине-бирюзовый градиент как в видео
-  ['#2563eb', '#0891b2', '#059669', '#2dd4bf', '#6ee7b7'],
-  ['#4f46e5', '#0284c7', '#06b6d4', '#14b8a6', '#22c55e'],
-  ['#7c3aed', '#2563eb', '#0ea5e9', '#10b981', '#34d399']
-];
-
+// ==================== 1. ВОЛНОВЫЕ КОЛЬЦА (ТОЧНАЯ ФИЗИКА ПО ВИДЕО + УНИКАЛЬНЫЕ ЦВЕТА И СКОРОСТЬ) ====================
 let rRings = [];
 let rGhostRings = [];
 let rBall = null;
-let sharedOmega = 0.72;
-let sharedDir = 1;
+let rWaveTime = 0;
+let rWaveFreq = 0.72;
+let rPhaseLag = 0.042;
+let rBaseAngle = -Math.PI * 0.5;
+let rMaxOuterR = 340;
+let rScale = 1.0;
+
 let userRingMult = 1.0;
 let userGravMult = 1.0;
 let userBounceMult = 1.0;
 
-function lerpHex(a, b, t) {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * t);
-  const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * t);
-  const bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * t);
-  return `rgb(${r},${g},${bl})`;
+// Каждый раунд генерируется полностью новый, контрастный градиент и цвет шарика
+function generateUniqueRingScheme() {
+  const startHue = Math.floor(rand(0, 360));
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const hueSweep = dir * rand(65, 150);
+
+  const innerH = (startHue + 360) % 360;
+  const midH = (startHue + hueSweep * 0.5 + 360) % 360;
+  const outerH = (startHue + hueSweep + 360) % 360;
+
+  // Контрастный яркий цвет шарика (на противоположной стороне круга от середины градиента)
+  const ballHue = (midH + 180 + rand(-28, 28) + 360) % 360;
+  const ballColor = `hsl(${Math.round(ballHue)}, 96%, 60%)`;
+
+  const previewCss = `linear-gradient(90deg, hsl(${Math.round(innerH)}, 85%, 30%), hsl(${Math.round(midH)}, 90%, 46%), hsl(${Math.round(outerH)}, 95%, 58%))`;
+
+  return {
+    getRingColor(t) {
+      const h = (startHue + hueSweep * t + 360) % 360;
+      const s = 82 + t * 15;
+      const l = 26 + t * 34; // Тёмный глубокий центр -> яркий светящийся край, как на видео
+      return `hsl(${h.toFixed(1)}, ${s.toFixed(1)}%, ${l.toFixed(1)}%)`;
+    },
+    getGhostColor(t) {
+      const h = (startHue + hueSweep * t + 360) % 360;
+      return `hsl(${h.toFixed(1)}, 40%, 76%)`;
+    },
+    ballColor,
+    previewCss
+  };
 }
-function sampleGrad(stops, t) {
-  const s = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.floor(s);
-  return i >= stops.length - 1 ? stops[stops.length - 1] : lerpHex(stops[i], stops[i + 1], s - i);
-}
+
 function isAngleInGap(ang, center, half) {
   return Math.abs(Math.atan2(Math.sin(ang - center), Math.cos(ang - center))) <= half;
 }
 
 function initRingsRound() {
   rGhostRings = [];
-  // Небольшая вариация скорости и направления для уникальности каждого раунда при сохранении физики
-  sharedDir = Math.random() < 0.85 ? 1 : -1;
-  sharedOmega = rand(0.64, 0.84);
+  rMaxOuterR = Math.min(W, H) * 0.475;
+  rScale = rMaxOuterR / 340;
 
-  const gradStops = [...pick(SPIRAL_PALETTES)];
-  const count = Math.floor(rand(36, 42));
-  const maxOuterR = Math.min(W, H) * 0.455;
-  const innerR = Math.max(30, maxOuterR * 0.11);
-  const stepR = (maxOuterR - innerR) / count;
-  const lineWidth = Math.max(2.6, stepR * 0.62);
+  const scheme = generateUniqueRingScheme();
+  const count = Math.floor(rand(52, 62));
+  const innerR = Math.max(38 * rScale, rMaxOuterR * 0.13);
+  const stepR = (rMaxOuterR - innerR) / count;
+  const lineWidth = Math.max(2.1, stepR * 0.52);
 
-  // Спиральный сдвиг выреза, формирующий S-образный коридор как на видео
-  const baseStartAngle = -Math.PI * 0.5 + rand(-0.35, 0.35);
-  const spiralTwistPerRing = rand(0.115, 0.145) * sharedDir;
+  // Лёгкая вариация скорости волны и фазы каждый раунд (±10% для уникальности, но та же физика!)
+  rWaveFreq = rand(0.66, 0.80);
+  rPhaseLag = rand(0.036, 0.048) * (Math.random() < 0.5 ? 1 : -1);
+  rBaseAngle = -Math.PI * 0.5;
+  rWaveTime = rand(0, Math.PI * 2) / rWaveFreq; // Уникальная фаза старта
+
+  // Амплитуда качания: внутренние кольца качаются широко (~135°), внешние мягче (~65–80°)
+  const ampInner = rand(2.25, 2.55);
+  const ampOuter = rand(1.05, 1.35);
+  const baseGapArc = rand(0.95, 1.08); // ~55-62° — как на видео
 
   rRings = [];
   for (let i = 0; i < count; i++) {
     const t = i / Math.max(1, count - 1);
     const r = innerR + i * stepR;
-    const gapArc = rand(0.62, 0.72);
+    const amp = ampInner * (1 - t) + ampOuter * t;
+    const phaseOffset = -i * rPhaseLag;
+    const angle = normAng(rBaseAngle + amp * Math.sin(rWaveFreq * rWaveTime + phaseOffset));
+
     rRings.push({
+      index: i,
       r,
       width: lineWidth,
-      color: sampleGrad(gradStops, t),
-      angle: normAng(baseStartAngle + i * spiralTwistPerRing),
-      gapHalf: gapArc * 0.5,
+      color: scheme.getRingColor(t),
+      ghostColor: scheme.getGhostColor(t),
+      amp,
+      phaseOffset,
+      angle,
+      gapHalf: baseGapArc * 0.5,
       broken: false
     });
   }
 
-  const ballR = Math.max(9.5, innerR * 0.34);
+  const ballR = Math.max(8.5, innerR * 0.24);
+  const initVx = (Math.random() < 0.5 ? 1 : -1) * rand(75, 135) * rScale;
+  const initVy = rand(-60, 40) * rScale;
+  // Чёткая гравитация и полностью упругий отскок (без потери высоты!)
   rBall = {
-    x: CX + rand(-2, 2),
-    y: CY - innerR * 0.25,
-    vx: rand(-28, 28),
-    vy: 0,
+    x: CX + rand(-4, 4) * rScale,
+    y: CY + rand(-6, 4) * rScale,
+    vx: initVx,
+    vy: initVy,
     r: ballR,
-    gravity: rand(560, 660),
-    restitution: rand(0.86, 0.91),
-    color: '#facc15'
+    gravity: rand(960, 1120) * rScale,
+    color: scheme.ballColor
   };
 
-  document.getElementById('gradPreviewBar').style.background = `linear-gradient(90deg, ${gradStops.join(', ')})`;
+  document.getElementById('gradPreviewBar').style.background = scheme.previewCss;
 }
 
 function onAllRingsGone() {
@@ -493,30 +526,33 @@ function onAllRingsGone() {
 }
 
 function updateRings(rawDt) {
-  const omegaStep = sharedOmega * sharedDir * userRingMult * rawDt;
+  rWaveTime += rawDt * userRingMult;
+
   for (const ring of rRings) {
     if (!ring.broken) {
-      ring.angle = normAng(ring.angle + omegaStep);
+      ring.angle = normAng(rBaseAngle + ring.amp * Math.sin(rWaveFreq * rWaveTime + ring.phaseOffset));
     }
   }
 
-  // Пунктирные пройденные кольца плавно опускаются вниз и исчезают (как на 0:04, 0:08, 0:20, 0:41 в video_1.mov)
+  // Пунктирные пройденные кольца плавно падают вниз с ускорением (как каскад на видео)
   for (let i = rGhostRings.length - 1; i >= 0; i--) {
     const g = rGhostRings[i];
+    g.vy += 580 * rScale * rawDt;
     g.y += g.vy * rawDt;
-    g.vy += 120 * rawDt;
-    g.alpha -= 0.62 * rawDt;
-    if (g.alpha <= 0) rGhostRings.splice(i, 1);
+    g.alpha -= 0.72 * rawDt;
+    if (g.alpha <= 0 || g.y - g.r > H + 120) {
+      rGhostRings.splice(i, 1);
+    }
   }
 
-  const substeps = 8;
+  const substeps = 10;
   const dt = rawDt / substeps;
   const grav = rBall.gravity * userGravMult;
-  const bounce = Math.min(0.96, rBall.restitution * userBounceMult);
+  const maxSpeed = Math.sqrt(2 * grav * rMaxOuterR * 2.15);
 
   for (let s = 0; s < substeps; s++) {
+    // Чистая параболическая гравитация без торможения воздуха
     rBall.vy += grav * dt;
-    rBall.vx *= (1 - 0.03 * dt);
 
     rBall.x += rBall.vx * dt;
     rBall.y += rBall.vy * dt;
@@ -526,78 +562,100 @@ function updateRings(rawDt) {
     const dist = Math.hypot(dx, dy) || 0.0001;
     const ang = normAng(Math.atan2(dy, dx));
 
-    const active = rRings.find(r => !r.broken);
-    if (active) {
+    // Проверяем все активные кольца, которые мог достичь шарик (для каскадного прорыва!)
+    let active = rRings.find(r => !r.broken);
+    while (active) {
       const innerBound = active.r - active.width * 0.5 - rBall.r;
+      if (dist < innerBound) break;
 
-      if (dist >= innerBound) {
-        if (isAngleInGap(ang, active.angle, active.gapHalf)) {
-          // Проходим сквозь прорезь наружу к следующему кольцу
-          if (dist >= active.r - active.width * 0.15) {
-            active.broken = true;
-            rGhostRings.push({
-              x: CX,
-              y: CY,
-              r: active.r,
-              vy: 135,
-              alpha: 0.55
-            });
-            if (!rRings.some(r => !r.broken)) {
-              onAllRingsGone();
-            }
+      if (isAngleInGap(ang, active.angle, active.gapHalf)) {
+        // Шарик попал в прорезь — как только центр дошёл до дуги кольца, кольцо пробивается
+        if (dist >= active.r - active.width * 0.25) {
+          active.broken = true;
+          rGhostRings.push({
+            x: CX,
+            y: CY,
+            r: active.r,
+            vy: 35 * rScale,
+            alpha: 0.68,
+            color: active.ghostColor
+          });
+          active = rRings.find(r => !r.broken);
+          if (!active) {
+            onAllRingsGone();
+            break;
           }
-        } else {
-          // Упругий отскок от внутренней стенки кольца с сохранением тангенциального скольжения
-          const nx = dx / dist;
-          const ny = dy / dist;
-          rBall.x = CX + nx * innerBound;
-          rBall.y = CY + ny * innerBound;
+          continue;
+        }
+        break;
+      } else {
+        // Идеально упругий отскок от внутренней стенки кольца (шарик сохраняет высоту прыжка!)
+        const nx = dx / dist;
+        const ny = dy / dist;
+        rBall.x = CX + nx * innerBound;
+        rBall.y = CY + ny * innerBound;
 
-          // Учитываем касательную скорость вращения стенки кольца
-          const wallTangVx = -ny * sharedOmega * sharedDir * userRingMult * active.r * 0.22;
-          const wallTangVy = nx * sharedOmega * sharedDir * userRingMult * active.r * 0.22;
+        const vn = rBall.vx * nx + rBall.vy * ny;
+        if (vn > 0) {
+          const curSpeed = Math.hypot(rBall.vx, rBall.vy);
+          // Целевая скорость зависит от текущего радиуса арены: мягкая авто-стабилизация энергии
+          const idealMinSpeed = Math.sqrt(2 * grav * Math.max(active.r * 1.15, 75 * rScale));
+          let e = 1.0 * userBounceMult;
+          if (curSpeed < idealMinSpeed) e = Math.min(1.06, 1.025 * userBounceMult);
+          else if (curSpeed > maxSpeed * 0.92) e = 0.96;
 
-          const vn = rBall.vx * nx + rBall.vy * ny;
-          if (vn > 0) {
-            rBall.vx -= (1 + bounce) * vn * nx;
-            rBall.vy -= (1 + bounce) * vn * ny;
-            rBall.vx += wallTangVx * 0.18;
-            rBall.vy += wallTangVy * 0.18;
+          rBall.vx -= (1 + e) * vn * nx;
+          rBall.vy -= (1 + e) * vn * ny;
+
+          // Защита от строго вертикального «залипания» вверх-вниз в одной точке
+          if (Math.abs(rBall.vx) < 42 * rScale) {
+            rBall.vx += (rBall.vx >= 0 ? 1 : -1) * rand(28, 55) * rScale;
           }
         }
+        break;
       }
-    } else {
+    }
+
+    // Ограничение максимальной скорости для стабильности
+    const spAfter = Math.hypot(rBall.vx, rBall.vy);
+    if (spAfter > maxSpeed) {
+      rBall.vx = (rBall.vx / spAfter) * maxSpeed;
+      rBall.vy = (rBall.vy / spAfter) * maxSpeed;
+    }
+
+    // Когда все кольца пройдены — шарик свободно вылетает/отскакивает от краёв экрана
+    if (!active) {
       if (!roundFinished) onAllRingsGone();
-      if (rBall.x - rBall.r < 16) { rBall.x = 16 + rBall.r; rBall.vx = Math.abs(rBall.vx) * bounce; }
-      if (rBall.x + rBall.r > W - 16) { rBall.x = W - 16 - rBall.r; rBall.vx = -Math.abs(rBall.vx) * bounce; }
-      if (rBall.y - rBall.r < 16) { rBall.y = 16 + rBall.r; rBall.vy = Math.abs(rBall.vy) * bounce; }
-      if (rBall.y + rBall.r > H - 16) { rBall.y = H - 16 - rBall.r; rBall.vy = -Math.abs(rBall.vy) * bounce; }
+      if (rBall.x - rBall.r < 12) { rBall.x = 12 + rBall.r; rBall.vx = Math.abs(rBall.vx) * 0.98; }
+      if (rBall.x + rBall.r > W - 12) { rBall.x = W - 12 - rBall.r; rBall.vx = -Math.abs(rBall.vx) * 0.98; }
+      if (rBall.y - rBall.r < 12) { rBall.y = 12 + rBall.r; rBall.vy = Math.abs(rBall.vy) * 0.98; }
+      if (rBall.y + rBall.r > H - 12) { rBall.y = H - 12 - rBall.r; rBall.vy = -Math.abs(rBall.vy) * 0.98; }
     }
   }
 
   const left = rRings.filter(r => !r.broken).length;
-  document.getElementById('hudExtraInfo').innerHTML = `Колец осталось: <strong>${left}/${rRings.length}</strong> · Вращение: <strong>${(sharedOmega * userRingMult).toFixed(2)} rad/s</strong>`;
+  document.getElementById('hudExtraInfo').innerHTML = `Колец осталось: <strong>${left}/${rRings.length}</strong> · Частота волны: <strong>${(rWaveFreq * userRingMult).toFixed(2)} rad/s</strong>`;
   document.getElementById('teamsHud').innerHTML = '';
 }
 
 function drawRings() {
-  ctx.fillStyle = '#060911';
+  ctx.fillStyle = '#050811';
   ctx.fillRect(0, 0, W, H);
 
-  // Пунктирные падающие кольца
+  // Падающие пунктирные кольца (каскадный шлейф вниз)
   for (const g of rGhostRings) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, g.alpha);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([3, 5]);
+    ctx.strokeStyle = g.color;
+    ctx.lineWidth = Math.max(1.3, 1.7 * rScale);
+    ctx.setLineDash([2.2 * rScale, 5.2 * rScale]);
     ctx.beginPath();
     ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  // Основные концентрические кольца со спиральным вырезом
+  // Основные концентрические кольца с волновым вырезом
   for (const ring of rRings) {
     if (ring.broken) continue;
     ctx.save();
@@ -610,8 +668,10 @@ function drawRings() {
     ctx.restore();
   }
 
-  // Жёлтый шарик
+  // Контрастный шарик
   ctx.save();
+  ctx.shadowColor = rBall.color;
+  ctx.shadowBlur = 10 * rScale;
   ctx.beginPath();
   ctx.arc(rBall.x, rBall.y, rBall.r, 0, Math.PI * 2);
   ctx.fillStyle = rBall.color;
