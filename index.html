@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Anim Studio">
 <meta name="theme-color" content="#05070c">
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230b101b'/><circle cx='90' cy='90' r='56' fill='none' stroke='%2338bdf8' stroke-width='10' stroke-dasharray='260 92'/><circle cx='90' cy='90' r='16' fill='%23ffffff'/></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230b101b'/><circle cx='90' cy='90' r='56' fill='none' stroke='%232dd4bf' stroke-width='10' stroke-dasharray='260 92'/><circle cx='90' cy='90' r='16' fill='%23facc15'/></svg>">
 <title>Animation Studio</title>
 <style>
   :root {
@@ -40,7 +40,7 @@
     max-width: 1120px;
     border-radius: 16px;
     padding: 4px;
-    background: linear-gradient(135deg, rgba(56,189,248,0.24), rgba(168,85,247,0.14), rgba(16,185,129,0.2));
+    background: linear-gradient(135deg, rgba(45,212,191,0.24), rgba(56,189,248,0.18), rgba(250,204,21,0.18));
     box-shadow: 0 24px 64px rgba(0,0,0,0.85);
     transition: max-width 0.25s ease;
   }
@@ -52,7 +52,7 @@
     display: block;
     width: 100%;
     border-radius: 13px;
-    background: #000000;
+    background: #060911;
   }
   .bar {
     width: 100%;
@@ -240,19 +240,19 @@
 </head>
 <body>
 
-<div class="stage-wrap v169" id="stageWrap">
-  <canvas id="c" width="1280" height="720"></canvas>
+<div class="stage-wrap v916" id="stageWrap">
+  <canvas id="c" width="720" height="1280"></canvas>
 </div>
 
 <div class="bar">
   <div class="meta">
     <span class="badge" id="statusBadge">РАБОТАЕТ</span>
     <select id="animModeSelect" onchange="switchAnimationMode(this.value)">
-      <option value="territory">1. Захват территории</option>
-      <option value="rings">2. Побег из колец (16:9)</option>
-      <option value="rays">3. Лучи и шары (5 шт.)</option>
+      <option value="rings" selected>1. Спиральные кольца (как на видео)</option>
+      <option value="territory">2. Захват территории</option>
+      <option value="rays">3. Резинки и шары (5 шт.)</option>
     </select>
-    <span id="roundSummary">Макс. 45.0s</span>
+    <span id="roundSummary">Макс. 60.0s</span>
   </div>
   <div class="btns">
     <label style="font-size:12px;color:#94a3b8;">Лимит:</label>
@@ -268,34 +268,34 @@
 <div class="private-hud">
   <div class="hud-top">
     <div>Сеанс: <strong id="hudSession">—</strong> (<span id="hudSessionSource">ожидание</span>) · Запись: <strong id="hudRecNum">0</strong></div>
-    <div>Таймер: <strong id="hudTimer">0.0s</strong> / <strong>45.0s</strong></div>
+    <div>Таймер: <strong id="hudTimer">0.0s</strong> / <strong id="hudMaxCap">60.0s</strong></div>
     <div class="aspect-selector" id="aspectContainer">
       <span style="font-size:12px;color:#94a3b8;">Формат:</span>
-      <button class="aspect-btn" onclick="changeCanvasAspect('9:16')" id="asp_916">9:16</button>
+      <button class="aspect-btn active" onclick="changeCanvasAspect('9:16')" id="asp_916">9:16</button>
       <button class="aspect-btn" onclick="changeCanvasAspect('1:1')" id="asp_11">1:1</button>
-      <button class="aspect-btn active" onclick="changeCanvasAspect('16:9')" id="asp_169">16:9</button>
+      <button class="aspect-btn" onclick="changeCanvasAspect('16:9')" id="asp_169">16:9</button>
     </div>
   </div>
 
   <div class="grad-preview" id="gradPreviewBar"></div>
 
-  <!-- Настройки для Побега из колец -->
-  <div class="sliders-row" id="ringsSlidersRow" style="display:none;">
+  <!-- Настройки для Спиральных колец -->
+  <div class="sliders-row" id="ringsSlidersRow">
     <div class="slider-box">
-      <div class="slider-head"><span>Скорость шарика</span><span id="ballMultLabel">1.00x</span></div>
-      <input type="range" id="ballSpeedSlider" min="0.5" max="2.2" step="0.05" value="1.0" oninput="onRingsSliderChange()">
+      <div class="slider-head"><span>Скорость вращения колец</span><span id="ringMultLabel">1.00x</span></div>
+      <input type="range" id="ringSpeedSlider" min="0.5" max="1.8" step="0.05" value="1.0" oninput="onRingsSliderChange()">
     </div>
     <div class="slider-box">
-      <div class="slider-head"><span>Скорость колец (медленнее шарика)</span><span id="ringMultLabel">1.00x</span></div>
-      <input type="range" id="ringSpeedSlider" min="0.3" max="1.6" step="0.05" value="1.0" oninput="onRingsSliderChange()">
+      <div class="slider-head"><span>Гравитация шарика</span><span id="gravMultLabel">1.00x</span></div>
+      <input type="range" id="gravSlider" min="0.5" max="1.6" step="0.05" value="1.0" oninput="onRingsSliderChange()">
     </div>
     <div class="slider-box">
-      <div class="slider-head"><span>Гравитация</span><span id="gravMultLabel">1.00x</span></div>
-      <input type="range" id="gravSlider" min="0.2" max="2.0" step="0.05" value="1.0" oninput="onRingsSliderChange()">
+      <div class="slider-head"><span>Упругость отскока</span><span id="bounceMultLabel">1.00x</span></div>
+      <input type="range" id="bounceSlider" min="0.85" max="1.15" step="0.01" value="1.0" oninput="onRingsSliderChange()">
     </div>
   </div>
 
-  <!-- Настройки уникальности для Лучей и шаров -->
+  <!-- Настройки уникальности для Резинок и шаров -->
   <div class="sliders-row" id="raysSlidersRow" style="display:none;">
     <div class="slider-box">
       <div class="slider-head"><span>Плотность линий</span><span id="rayDensityLabel">1.00x</span></div>
@@ -324,14 +324,10 @@ let H = canvas.height;
 let CX = W / 2;
 let CY = H / 2;
 
-const MAX_HARD_CAP_SEC = 45.0;
-const MIN_ROUND_SEC = 28;
-const MAX_ROUND_SEC = 42;
-const MIN_DELAY_SEC = 4.0;
-const REMOTE_SESSION_KEY = 'anim_studio_session_v5';
+const REMOTE_SESSION_KEY = 'anim_studio_session_v6';
 
-let currentAnimMode = 'territory';
-let currentAspect = '16:9';
+let currentAnimMode = 'rings'; // 'rings' | 'territory' | 'rays'
+let currentAspect = '9:16';
 let activeElapsedSec = 0;
 let lastUpdatePerf = performance.now();
 let roundFinished = false;
@@ -348,6 +344,10 @@ let chunks = [];
 let isRecording = false;
 let pendingNextRoundTimer = null;
 
+function getHardCapSec() {
+  return currentAnimMode === 'rings' ? 60.0 : 45.0;
+}
+
 function rand(min, max) { return min + Math.random() * (max - min); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function shuffle(arr) {
@@ -361,7 +361,6 @@ function shuffle(arr) {
 function normAng(a) { return ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); }
 
 function changeCanvasAspect(asp) {
-  if (currentAnimMode === 'rings') return;
   currentAspect = asp;
   const wrap = document.getElementById('stageWrap');
   wrap.className = 'stage-wrap';
@@ -406,7 +405,221 @@ async function fetchNextSessionNumber() {
   return nextLocal;
 }
 
-// ==================== 1. ЗАХВАТ ТЕРРИТОРИИ ====================
+// ==================== 1. СПИРАЛЬНЫЕ КОЛЬЦА (ТОЧНАЯ ФИЗИКА ИЗ VIDEO_1.MOV) ====================
+const SPIRAL_PALETTES = [
+  ['#1d4ed8', '#0284c7', '#0d9488', '#10b981', '#34d399'], // Сине-бирюзовый градиент как в видео
+  ['#2563eb', '#0891b2', '#059669', '#2dd4bf', '#6ee7b7'],
+  ['#4f46e5', '#0284c7', '#06b6d4', '#14b8a6', '#22c55e'],
+  ['#7c3aed', '#2563eb', '#0ea5e9', '#10b981', '#34d399']
+];
+
+let rRings = [];
+let rGhostRings = [];
+let rBall = null;
+let sharedOmega = 0.72;
+let sharedDir = 1;
+let userRingMult = 1.0;
+let userGravMult = 1.0;
+let userBounceMult = 1.0;
+
+function lerpHex(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * t);
+  const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * t);
+  const bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * t);
+  return `rgb(${r},${g},${bl})`;
+}
+function sampleGrad(stops, t) {
+  const s = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.floor(s);
+  return i >= stops.length - 1 ? stops[stops.length - 1] : lerpHex(stops[i], stops[i + 1], s - i);
+}
+function isAngleInGap(ang, center, half) {
+  return Math.abs(Math.atan2(Math.sin(ang - center), Math.cos(ang - center))) <= half;
+}
+
+function initRingsRound() {
+  rGhostRings = [];
+  // Небольшая вариация скорости и направления для уникальности каждого раунда при сохранении физики
+  sharedDir = Math.random() < 0.85 ? 1 : -1;
+  sharedOmega = rand(0.64, 0.84);
+
+  const gradStops = [...pick(SPIRAL_PALETTES)];
+  const count = Math.floor(rand(36, 42));
+  const maxOuterR = Math.min(W, H) * 0.455;
+  const innerR = Math.max(30, maxOuterR * 0.11);
+  const stepR = (maxOuterR - innerR) / count;
+  const lineWidth = Math.max(2.6, stepR * 0.62);
+
+  // Спиральный сдвиг выреза, формирующий S-образный коридор как на видео
+  const baseStartAngle = -Math.PI * 0.5 + rand(-0.35, 0.35);
+  const spiralTwistPerRing = rand(0.115, 0.145) * sharedDir;
+
+  rRings = [];
+  for (let i = 0; i < count; i++) {
+    const t = i / Math.max(1, count - 1);
+    const r = innerR + i * stepR;
+    const gapArc = rand(0.62, 0.72);
+    rRings.push({
+      r,
+      width: lineWidth,
+      color: sampleGrad(gradStops, t),
+      angle: normAng(baseStartAngle + i * spiralTwistPerRing),
+      gapHalf: gapArc * 0.5,
+      broken: false
+    });
+  }
+
+  const ballR = Math.max(9.5, innerR * 0.34);
+  rBall = {
+    x: CX + rand(-2, 2),
+    y: CY - innerR * 0.25,
+    vx: rand(-28, 28),
+    vy: 0,
+    r: ballR,
+    gravity: rand(560, 660),
+    restitution: rand(0.86, 0.91),
+    color: '#facc15'
+  };
+
+  document.getElementById('gradPreviewBar').style.background = `linear-gradient(90deg, ${gradStops.join(', ')})`;
+}
+
+function onAllRingsGone() {
+  if (roundFinished) return;
+  roundFinished = true;
+  winHoldSec = 0;
+  if (isRecording) stopRecordingRound();
+  scheduleNextIfRunning(400);
+}
+
+function updateRings(rawDt) {
+  const omegaStep = sharedOmega * sharedDir * userRingMult * rawDt;
+  for (const ring of rRings) {
+    if (!ring.broken) {
+      ring.angle = normAng(ring.angle + omegaStep);
+    }
+  }
+
+  // Пунктирные пройденные кольца плавно опускаются вниз и исчезают (как на 0:04, 0:08, 0:20, 0:41 в video_1.mov)
+  for (let i = rGhostRings.length - 1; i >= 0; i--) {
+    const g = rGhostRings[i];
+    g.y += g.vy * rawDt;
+    g.vy += 120 * rawDt;
+    g.alpha -= 0.62 * rawDt;
+    if (g.alpha <= 0) rGhostRings.splice(i, 1);
+  }
+
+  const substeps = 8;
+  const dt = rawDt / substeps;
+  const grav = rBall.gravity * userGravMult;
+  const bounce = Math.min(0.96, rBall.restitution * userBounceMult);
+
+  for (let s = 0; s < substeps; s++) {
+    rBall.vy += grav * dt;
+    rBall.vx *= (1 - 0.03 * dt);
+
+    rBall.x += rBall.vx * dt;
+    rBall.y += rBall.vy * dt;
+
+    const dx = rBall.x - CX;
+    const dy = rBall.y - CY;
+    const dist = Math.hypot(dx, dy) || 0.0001;
+    const ang = normAng(Math.atan2(dy, dx));
+
+    const active = rRings.find(r => !r.broken);
+    if (active) {
+      const innerBound = active.r - active.width * 0.5 - rBall.r;
+
+      if (dist >= innerBound) {
+        if (isAngleInGap(ang, active.angle, active.gapHalf)) {
+          // Проходим сквозь прорезь наружу к следующему кольцу
+          if (dist >= active.r - active.width * 0.15) {
+            active.broken = true;
+            rGhostRings.push({
+              x: CX,
+              y: CY,
+              r: active.r,
+              vy: 135,
+              alpha: 0.55
+            });
+            if (!rRings.some(r => !r.broken)) {
+              onAllRingsGone();
+            }
+          }
+        } else {
+          // Упругий отскок от внутренней стенки кольца с сохранением тангенциального скольжения
+          const nx = dx / dist;
+          const ny = dy / dist;
+          rBall.x = CX + nx * innerBound;
+          rBall.y = CY + ny * innerBound;
+
+          // Учитываем касательную скорость вращения стенки кольца
+          const wallTangVx = -ny * sharedOmega * sharedDir * userRingMult * active.r * 0.22;
+          const wallTangVy = nx * sharedOmega * sharedDir * userRingMult * active.r * 0.22;
+
+          const vn = rBall.vx * nx + rBall.vy * ny;
+          if (vn > 0) {
+            rBall.vx -= (1 + bounce) * vn * nx;
+            rBall.vy -= (1 + bounce) * vn * ny;
+            rBall.vx += wallTangVx * 0.18;
+            rBall.vy += wallTangVy * 0.18;
+          }
+        }
+      }
+    } else {
+      if (!roundFinished) onAllRingsGone();
+      if (rBall.x - rBall.r < 16) { rBall.x = 16 + rBall.r; rBall.vx = Math.abs(rBall.vx) * bounce; }
+      if (rBall.x + rBall.r > W - 16) { rBall.x = W - 16 - rBall.r; rBall.vx = -Math.abs(rBall.vx) * bounce; }
+      if (rBall.y - rBall.r < 16) { rBall.y = 16 + rBall.r; rBall.vy = Math.abs(rBall.vy) * bounce; }
+      if (rBall.y + rBall.r > H - 16) { rBall.y = H - 16 - rBall.r; rBall.vy = -Math.abs(rBall.vy) * bounce; }
+    }
+  }
+
+  const left = rRings.filter(r => !r.broken).length;
+  document.getElementById('hudExtraInfo').innerHTML = `Колец осталось: <strong>${left}/${rRings.length}</strong> · Вращение: <strong>${(sharedOmega * userRingMult).toFixed(2)} rad/s</strong>`;
+  document.getElementById('teamsHud').innerHTML = '';
+}
+
+function drawRings() {
+  ctx.fillStyle = '#060911';
+  ctx.fillRect(0, 0, W, H);
+
+  // Пунктирные падающие кольца
+  for (const g of rGhostRings) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, g.alpha);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Основные концентрические кольца со спиральным вырезом
+  for (const ring of rRings) {
+    if (ring.broken) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(CX, CY, ring.r, ring.angle + ring.gapHalf, ring.angle + Math.PI * 2 - ring.gapHalf);
+    ctx.strokeStyle = ring.color;
+    ctx.lineWidth = ring.width;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Жёлтый шарик
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(rBall.x, rBall.y, rBall.r, 0, Math.PI * 2);
+  ctx.fillStyle = rBall.color;
+  ctx.fill();
+  ctx.restore();
+}
+
+// ==================== 2. ЗАХВАТ ТЕРРИТОРИИ ====================
 const DISTINCT_COLOR_POOL = [
   { hex: '#ff1744', h: 348, l: 55 }, { hex: '#00e5ff', h: 186, l: 50 }, { hex: '#ffea00', h: 54, l: 50 },
   { hex: '#7c4dff', h: 256, l: 65 }, { hex: '#00e676', h: 151, l: 45 }, { hex: '#ff6d00', h: 25, l: 50 },
@@ -420,6 +633,9 @@ const PATTERNS = [
   { id: 'islands', label: 'Острова' },
   { id: 'pinwheel', label: 'Вихрь' }
 ];
+const MIN_ROUND_SEC = 28;
+const MAX_ROUND_SEC = 42;
+const MIN_DELAY_SEC = 4.0;
 
 let tCfg = null, tCells = [], tCols = 0, tRows = 0, tBalls = [], tAlive = [], tSpeeds = [];
 let tTargetEnd = 35, tWinner = -1, tSlowed = -1, tSlowedAt = 0, tSlowedTarget = Infinity;
@@ -568,11 +784,7 @@ function initTerritoryRound() {
   const teamCount = Math.floor(rand(6, 11));
   const colors = pickDistinctColors(teamCount);
   const pattern = pick(PATTERNS);
-  tFieldX = 16;
-  tFieldY = 52;
-  tFieldW = W - 32;
-  tFieldH = H - 66;
-
+  tFieldX = 16; tFieldY = 52; tFieldW = W - 32; tFieldH = H - 66;
   const cellSize = currentAspect === '9:16' ? 24 : 28;
   tCols = Math.floor(tFieldW / cellSize);
   tRows = Math.floor(tFieldH / cellSize);
@@ -696,147 +908,77 @@ function drawTerritory() {
   }
 }
 
-// ==================== 2. ПОБЕГ ИЗ КОЛЕЦ (16:9, МЕДЛЕННЫЕ КОЛЬЦА + ЕСТЕСТВЕННАЯ ГРАВИТАЦИЯ) ====================
-const GRADIENT_THEMES = [
-  ['#ff9e00', '#ff5400', '#7b2cbf', '#3a86ff', '#00e5ff'],
-  ['#ff006e', '#fb5607', '#ffbe0b', '#06d6a0', '#118ab2'],
-  ['#00f5d4', '#00bbf9', '#9b5de5', '#f15bb5', '#fee440'],
-  ['#ff2a55', '#ff7b00', '#ffd000', '#00e676', '#2979ff']
+// ==================== 3. РЕЗИНКИ И ШАРЫ (5 ШАРОВ НА СТАРТЕ) ====================
+const RAY_PALETTES = [
+  ['#ff2e93', '#22e55f', '#00d8ff', '#ffaa00', '#b44cff'],
+  ['#00f5d4', '#ff006e', '#7cff00', '#3a86ff', '#ffbe0b'],
+  ['#ff3d71', '#00e5ff', '#aeea00', '#ff9100', '#9d4edd']
 ];
-let rRings = [], rBall = null, rTrail = [], rParticles = [];
-let sharedBaseOmega = 0.7, sharedCurOmega = 0.7, sharedDir = 1, speedShiftTimer = 0, nextSpeedShiftSec = 2.8;
-let userBallMult = 1.0, userRingMult = 1.0, userGravMult = 1.0;
+let rayOrbs = [], rayLines = [], raySparks = [], rayTargetEnd = 36, rayElimTimer = 0;
+let rayDensityMult = 1.0, raySpeedMult = 1.0, raySeed = 1, rayPalette = RAY_PALETTES[0];
+let rayWinnerEscaped = false;
 
-function lerpHex(a, b, t) {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * t);
-  const g = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * t);
-  const bl = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * t);
-  return `rgb(${r},${g},${bl})`;
+function onRaysSliderChange() {
+  rayDensityMult = parseFloat(document.getElementById('rayDensitySlider').value) || 1.0;
+  raySpeedMult = parseFloat(document.getElementById('raySpeedSlider').value) || 1.0;
+  document.getElementById('rayDensityLabel').textContent = `${rayDensityMult.toFixed(2)}x`;
+  document.getElementById('raySpeedLabel').textContent = `${raySpeedMult.toFixed(2)}x`;
 }
-function sampleGrad(stops, t) {
-  const s = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.floor(s);
-  return i >= stops.length - 1 ? stops[stops.length - 1] : lerpHex(stops[i], stops[i + 1], s - i);
-}
-function inGap(ang, center, half) { return Math.abs(Math.atan2(Math.sin(ang - center), Math.cos(ang - center))) <= half; }
-
-function initRingsRound() {
-  speedShiftTimer = 0; nextSpeedShiftSec = rand(2.2, 3.8); rTrail = []; rParticles = [];
-  sharedDir = Math.random() < 0.5 ? 1 : -1;
-  sharedBaseOmega = rand(0.4, 0.95);
-  sharedCurOmega = sharedBaseOmega;
-
-  const stops = [...pick(GRADIENT_THEMES)];
-  if (Math.random() < 0.5) stops.reverse();
-  const shift = Math.floor(Math.random() * stops.length);
-  const gradStops = stops.slice(shift).concat(stops.slice(0, shift));
-
-  const count = Math.floor(rand(15, 21)), innerR = rand(48, 58), stepR = (326 - innerR) / count;
-  const lineW = Math.max(2.6, Math.min(4.6, stepR * 0.42)), baseStart = rand(0, Math.PI * 2);
-  rRings = [];
-  for (let i = 0; i < count; i++) {
-    rRings.push({ r: innerR + i * stepR, width: lineW, color: sampleGrad(gradStops, i / Math.max(1, count - 1)), angle: normAng(baseStart + i * 0.16), gapHalf: rand(0.68, 0.94) * 0.5, broken: false, pulse: 0 });
-  }
-  const sp = rand(370, 480), ja = rand(0, Math.PI * 2);
-  rBall = { x: CX + rand(-6, 6), y: CY + rand(-6, 6), vx: Math.cos(ja) * sp, vy: Math.sin(ja) * sp, r: 10.5, baseSpeed: sp, gravity: rand(220, 320), glow: gradStops[0] };
-  document.getElementById('gradPreviewBar').style.background = `linear-gradient(90deg, ${gradStops.join(', ')})`;
-}
-function onAllRingsGone() {
-  if (roundFinished) return;
-  roundFinished = true; winHoldSec = 0;
-  if (isRecording) stopRecordingRound();
-  scheduleNextIfRunning(350);
-}
-function updateRings(rawDt) {
-  speedShiftTimer += rawDt;
-  if (speedShiftTimer >= nextSpeedShiftSec) {
-    speedShiftTimer = 0; nextSpeedShiftSec = rand(2.2, 3.8);
-    sharedCurOmega = Math.max(0.25, Math.min(1.2, sharedBaseOmega * rand(0.75, 1.25)));
-    const sp = Math.max(330, Math.min(580, rBall.baseSpeed * rand(0.88, 1.22)));
-    const m = Math.hypot(rBall.vx, rBall.vy) || 1; rBall.vx = (rBall.vx / m) * sp; rBall.vy = (rBall.vy / m) * sp;
-  }
-  const omegaStep = sharedCurOmega * sharedDir * userRingMult * rawDt;
-  for (const ring of rRings) {
-    if (!ring.broken) { ring.angle = normAng(ring.angle + omegaStep); if (ring.pulse > 0) ring.pulse = Math.max(0, ring.pulse - rawDt * 4); }
-  }
-  const dt = (rawDt * userBallMult) / 4;
-  for (let s = 0; s < 4; s++) {
-    rBall.vy += rBall.gravity * userGravMult * dt;
-
-    const curSp = Math.hypot(rBall.vx, rBall.vy), minSp = rBall.baseSpeed * 0.9, maxSp = rBall.baseSpeed * 1.5;
-    if (curSp < minSp && curSp > 0.01) { rBall.vx = (rBall.vx / curSp) * minSp; rBall.vy = (rBall.vy / curSp) * minSp; }
-    else if (curSp > maxSp) { rBall.vx = (rBall.vx / curSp) * maxSp; rBall.vy = (rBall.vy / curSp) * maxSp; }
-
-    const prevDist = Math.hypot(rBall.x - CX, rBall.y - CY);
-    rBall.x += rBall.vx * dt; rBall.y += rBall.vy * dt;
-    const dx = rBall.x - CX, dy = rBall.y - CY, dist = Math.hypot(dx, dy) || 0.001, ang = normAng(Math.atan2(dy, dx));
-    const active = rRings.find(r => !r.broken);
-    if (active) {
-      const innerB = active.r - active.width * 0.5 - rBall.r, outerB = active.r + active.width * 0.5 + rBall.r;
-      if (dist >= innerB) {
-        if (inGap(ang, active.angle, active.gapHalf)) {
-          if (dist > active.r) {
-            active.broken = true; rBall.glow = active.color; sharedDir *= -1;
-            for (let k = 0; k < 45; k++) {
-              const a = rand(0, Math.PI * 2); if (inGap(a, active.angle, active.gapHalf)) continue;
-              const rs = rand(35, 190);
-              rParticles.push({ x: CX + Math.cos(a) * active.r, y: CY + Math.sin(a) * active.r, vx: Math.cos(a) * rs + rand(-30, 30), vy: Math.sin(a) * rs + rand(-30, 30), size: rand(1.8, 3.8), life: 1, decay: rand(0.9, 1.5), color: active.color });
-            }
-            const bSp = Math.max(rBall.baseSpeed, Math.hypot(rBall.vx, rBall.vy)) * rand(1.02, 1.08);
-            const oa = Math.atan2(dy, dx) + rand(-0.25, 0.25);
-            rBall.vx = Math.cos(oa) * bSp; rBall.vy = Math.sin(oa) * bSp;
-            if (!rRings.some(r => !r.broken)) onAllRingsGone();
-          }
-        } else if (prevDist <= outerB) {
-          const nx = dx / dist, ny = dy / dist;
-          rBall.x = CX + nx * (innerB - 1); rBall.y = CY + ny * (innerB - 1);
-          const dot = rBall.vx * nx + rBall.vy * ny;
-          if (dot > 0) {
-            rBall.vx -= 2 * dot * nx;
-            rBall.vy -= 2 * dot * ny;
-          }
-          active.pulse = 1.0;
-        }
-      }
-    } else {
-      if (!roundFinished) onAllRingsGone();
-      if (rBall.x - rBall.r < 20) { rBall.x = 20 + rBall.r; rBall.vx = Math.abs(rBall.vx); }
-      if (rBall.x + rBall.r > W - 20) { rBall.x = W - 20 - rBall.r; rBall.vx = -Math.abs(rBall.vx); }
-      if (rBall.y - rBall.r < 20) { rBall.y = 20 + rBall.r; rBall.vy = Math.abs(rBall.vy); }
-      if (rBall.y + rBall.r > H - 20) { rBall.y = H - 20 - rBall.r; rBall.vy = -Math.abs(rBall.vy); }
-    }
-  }
-  rTrail.push({ x: rBall.x, y: rBall.y, alpha: 0.55 });
-  if (rTrail.length > 14) rTrail.shift();
-  for (const tr of rTrail) tr.alpha *= 0.88;
-  for (let i = rParticles.length - 1; i >= 0; i--) {
-    const p = rParticles[i]; p.x += p.vx * rawDt; p.y += p.vy * rawDt; p.life -= p.decay * rawDt;
-    if (p.life <= 0) rParticles.splice(i, 1);
-  }
-  const left = rRings.filter(r => !r.broken).length;
-  document.getElementById('hudExtraInfo').innerHTML = `Колец осталось: <strong>${left}/${rRings.length}</strong> · Кольца: <strong>${(sharedCurOmega * userRingMult).toFixed(2)} rad/s</strong> (${sharedDir > 0 ? '↻' : '↺'})`;
-  document.getElementById('teamsHud').innerHTML = '';
-}
-function drawRings() {
-  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
-  for (const ring of rRings) {
-    if (ring.broken) continue;
-    ctx.save(); ctx.beginPath(); ctx.arc(CX, CY, ring.r, ring.angle + ring.gapHalf, ring.angle + Math.PI * 2 - ring.gapHalf);
-    ctx.strokeStyle = ring.color; ctx.lineWidth = ring.width + ring.pulse * 2.2; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
-  }
-  for (const p of rParticles) {
-    ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  }
-  for (let i = 0; i < rTrail.length; i++) {
-    const tr = rTrail[i]; ctx.save(); ctx.globalAlpha = tr.alpha * 0.45; ctx.fillStyle = rBall.glow;
-    ctx.beginPath(); ctx.arc(tr.x, tr.y, rBall.r * ((i + 1) / rTrail.length) * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  }
-  ctx.save(); ctx.shadowColor = rBall.glow; ctx.shadowBlur = 18;
-  ctx.beginPath(); ctx.arc(rBall.x, rBall.y, rBall.r, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
+function randomizeRaysUniqueness() {
+  raySeed++;
+  document.getElementById('raySeedLabel').textContent = `#${raySeed}`;
+  initRaysRound();
 }
 
-// ==================== 3. ЛУЧИ И ШАРЫ (ТОЧНО КАК НА ВИДЕО: 5 ШАРОВ, СРЕЗАНИЕ ЧУЖИХ ЛИНИЙ, ВЫЛЕТ ПОБЕДИТЕЛЯ) ====================
+function initRaysRound() {
+  rayTargetEnd = rand(MIN_ROUND_SEC, MAX_ROUND_SEC);
+  rayElimTimer = 0;
+  rayLines = [];
+  raySparks = [];
+  rayWinnerEscaped = false;
+  rayPalette = RAY_PALETTES[(raySeed - 1) % RAY_PALETTES.length];
+
+  const arenaR = Math.min(W, H) * 0.42;
+  const startCount = 5;
+  rayOrbs = [];
+  for (let i = 0; i < startCount; i++) {
+    const ang = (Math.PI * 2 * i) / startCount + rand(-0.2, 0.2);
+    const dist = rand(40, arenaR * 0.6);
+    const sp = rand(230, 320);
+    const vAng = ang + rand(0.9, 2.2);
+    rayOrbs.push({
+      id: i,
+      x: CX + Math.cos(ang) * dist,
+      y: CY + Math.sin(ang) * dist,
+      vx: Math.cos(vAng) * sp,
+      vy: Math.sin(vAng) * sp,
+      r: 22,
+      baseSpeed: sp,
+      color: rayPalette[i % rayPalette.length],
+      emitAccum: 0
+    });
+  }
+}
+
+function emitCenterToBallLines(orb) {
+  const count = Math.max(4, Math.round(10 * rayDensityMult));
+  for (let k = 0; k < count; k++) {
+    const jitterAng = rand(-0.035, 0.035);
+    const jitterR = rand(-14, 14);
+    const startX = CX + Math.cos(jitterAng) * jitterR;
+    const startY = CY + Math.sin(jitterAng) * jitterR;
+    rayLines.push({
+      x1: startX,
+      y1: startY,
+      x2: orb.x,
+      y2: orb.y,
+      color: orb.color,
+      ownerId: orb.id,
+      alpha: 0.72
+    });
+  }
+  if (rayLines.length > 2200) rayLines.splice(0, rayLines.length - 2200);
+}
 
 function distToSegment(px, py, x1, y1, x2, y2) {
   const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
@@ -846,18 +988,11 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
 }
 
-function spawnRaySparks(x, y, color, count = 18) {
+function spawnRaySparks(x, y, color, count = 16) {
   for (let i = 0; i < count; i++) {
     const a = rand(0, Math.PI * 2);
-    const sp = rand(50, 210);
-    raySparks.push({
-      x, y,
-      vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp,
-      size: rand(1.8, 3.8),
-      life: 1.0,
-      color
-    });
+    const sp = rand(45, 220);
+    raySparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(1.8, 3.6), life: 1.0, color });
   }
 }
 
@@ -870,10 +1005,9 @@ function updateRays(rawDt) {
     scheduleNextIfRunning(400);
   }
 
-  // Выбывание шаров по очереди, пока не останется 1 победитель
   if (rayOrbs.length > 1 && !roundFinished) {
     rayElimTimer += rawDt;
-    const elimInterval = Math.max(4.2, (rayTargetEnd - 5) / 4);
+    const elimInterval = Math.max(4.5, (rayTargetEnd - 5) / 4);
     if (rayElimTimer >= elimInterval) {
       rayElimTimer = 0;
       const idx = Math.floor(Math.random() * rayOrbs.length);
@@ -896,38 +1030,29 @@ function updateRays(rawDt) {
     b.x += b.vx * rawDt;
     b.y += b.vy * rawDt;
 
-    // Пересечение шаром чужих линий/"резинок": они пропадают (срезаются), как на видео
     for (let k = rayLines.length - 1; k >= 0; k--) {
       const ln = rayLines[k];
-      if (ln.ownerId !== b.id) {
-        if (distToSegment(b.x, b.y, ln.x1, ln.y1, ln.x2, ln.y2) <= b.r + 3) {
-          rayLines.splice(k, 1);
-        }
+      if (ln.ownerId !== b.id && distToSegment(b.x, b.y, ln.x1, ln.y1, ln.x2, ln.y2) <= b.r + 2) {
+        rayLines.splice(k, 1);
       }
     }
 
-    b.fanTick += rawDt * 18 * rayDensityMult;
-    if (b.fanTick >= 1) {
-      b.fanTick = 0;
-      emitFanRaysFromOrb(b, arenaR);
+    b.emitAccum += rawDt * 24 * rayDensityMult;
+    if (b.emitAccum >= 1) {
+      b.emitAccum = 0;
+      emitCenterToBallLines(b);
     }
 
     const dx = b.x - CX, dy = b.y - CY, dist = Math.hypot(dx, dy) || 0.001;
-    // Когда остался 1 победитель и чужих линий больше нет, он может вылететь через границу
-    const canEscape = onlyOneLeft && !hasEnemyLinesLeft && activeElapsedSec > MIN_ROUND_SEC * 0.6;
+    const canEscape = onlyOneLeft && !hasEnemyLinesLeft && activeElapsedSec > MIN_ROUND_SEC * 0.55;
     if (!canEscape && dist + b.r > arenaR) {
       const nx = dx / dist, ny = dy / dist;
       b.x = CX + nx * (arenaR - b.r - 1);
       b.y = CY + ny * (arenaR - b.r - 1);
       const dot = b.vx * nx + b.vy * ny;
-      if (dot > 0) {
-        b.vx -= 2 * dot * nx;
-        b.vy -= 2 * dot * ny;
-      }
-      b.fanBaseAngle = Math.atan2(-ny, -nx) + rand(-0.4, 0.4);
-      emitFanRaysFromOrb(b, arenaR);
+      if (dot > 0) { b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
       spawnRaySparks(b.x + nx * b.r, b.y + ny * b.r, b.color, 12);
-    } else if (canEscape && dist > arenaR + 80 && !roundFinished) {
+    } else if (canEscape && dist > arenaR + 90 && !roundFinished) {
       rayWinnerEscaped = true;
       roundFinished = true; winHoldSec = 0;
       if (isRecording) stopRecordingRound();
@@ -941,11 +1066,8 @@ function updateRays(rawDt) {
         const nx = cdx / cd, ny = cdy / cd, ov = (minD - cd) * 0.5;
         b.x -= nx * ov; b.y -= ny * ov; o.x += nx * ov; o.y += ny * ov;
         const rvx = o.vx - b.vx, rvy = o.vy - b.vy, sep = rvx * nx + rvy * ny;
-        if (sep < 0) {
-          b.vx += nx * sep; b.vy += ny * sep;
-          o.vx -= nx * sep; o.vy -= ny * sep;
-        }
-        spawnRaySparks((b.x + o.x) * 0.5, (b.y + o.y) * 0.5, b.color, 14);
+        if (sep < 0) { b.vx += nx * sep; b.vy += ny * sep; o.vx -= nx * sep; o.vy -= ny * sep; }
+        spawnRaySparks((b.x + o.x) * 0.5, (b.y + o.y) * 0.5, b.color, 16);
       }
     }
   }
@@ -969,7 +1091,7 @@ function drawRays() {
     ctx.save();
     ctx.globalAlpha = ln.alpha;
     ctx.strokeStyle = ln.color;
-    ctx.lineWidth = 1.15;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(ln.x1, ln.y1);
     ctx.lineTo(ln.x2, ln.y2);
@@ -998,57 +1120,58 @@ function drawRays() {
   for (const b of rayOrbs) {
     ctx.save();
     ctx.shadowColor = b.color;
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = '#0a0f1a';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = '#090d16';
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 5;
     ctx.strokeStyle = b.color;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, b.r * 0.42, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.restore();
   }
 }
 
-// ==================== ОБЩЕЕ УПРАВЛЕНИЕ И ЗАПИСЬ ====================
+// ==================== ОБЩЕЕ УПРАВЛЕНИЕ И ЗАПИСЬ В MP4/WEBM ====================
 function onRingsSliderChange() {
-  userBallMult = parseFloat(document.getElementById('ballSpeedSlider').value) || 1.0;
   userRingMult = parseFloat(document.getElementById('ringSpeedSlider').value) || 1.0;
   userGravMult = parseFloat(document.getElementById('gravSlider').value) || 1.0;
-  document.getElementById('ballMultLabel').textContent = `${userBallMult.toFixed(2)}x`;
+  userBounceMult = parseFloat(document.getElementById('bounceSlider').value) || 1.0;
   document.getElementById('ringMultLabel').textContent = `${userRingMult.toFixed(2)}x`;
   document.getElementById('gravMultLabel').textContent = `${userGravMult.toFixed(2)}x`;
+  document.getElementById('bounceMultLabel').textContent = `${userBounceMult.toFixed(2)}x`;
 }
 
 function initCurrentModeRound() {
-  activeElapsedSec = 0; roundFinished = false; winHoldSec = 0;
+  activeElapsedSec = 0;
+  roundFinished = false;
+  winHoldSec = 0;
+
   const isRings = currentAnimMode === 'rings';
   const isRays = currentAnimMode === 'rays';
+  const cap = getHardCapSec();
 
-  document.getElementById('aspectContainer').style.display = isRings ? 'none' : 'flex';
+  document.getElementById('hudMaxCap').textContent = `${cap.toFixed(1)}s`;
   document.getElementById('gradPreviewBar').style.display = isRings ? 'block' : 'none';
   document.getElementById('ringsSlidersRow').style.display = isRings ? 'grid' : 'none';
   document.getElementById('raysSlidersRow').style.display = isRays ? 'grid' : 'none';
 
-  if (isRings) {
-    if (currentAspect !== '16:9') changeCanvasAspect('16:9');
-    initRingsRound();
-  } else if (isRays) {
-    initRaysRound();
-  } else {
-    initTerritoryRound();
-  }
+  if (isRings) initRingsRound();
+  else if (isRays) initRaysRound();
+  else initTerritoryRound();
 }
+
 function switchAnimationMode(mode) {
   currentAnimMode = mode;
   initCurrentModeRound();
   updateHud();
 }
+
 function getSupportedVideoFormat() {
   const candidates = [
     { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4', blobType: 'video/mp4' },
@@ -1074,14 +1197,11 @@ function startRecordingRound(sessNum, recNum) {
 
   recorder = new MediaRecorder(stream, options);
   chunks = [];
-  recorder.ondataavailable = e => {
-    if (e.data && e.data.size > 0) chunks.push(e.data);
-  };
+  recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
   recorder.onstop = () => {
     isRecording = false;
     const actualType = recorder.mimeType || fmt.blobType;
-    const isMp4 = actualType.includes('mp4');
-    const ext = isMp4 ? 'mp4' : 'webm';
+    const ext = actualType.includes('mp4') ? 'mp4' : 'webm';
     const blob = new Blob(chunks, { type: actualType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1099,6 +1219,7 @@ function startRecordingRound(sessNum, recNum) {
 function stopRecordingRound() {
   if (recorder && isRecording && recorder.state !== 'inactive') recorder.stop();
 }
+
 function scheduleNextIfRunning(delayMs) {
   if (sessionRunning && !isStopped && !pendingNextRoundTimer) {
     pendingNextRoundTimer = setTimeout(() => {
@@ -1107,12 +1228,14 @@ function scheduleNextIfRunning(delayMs) {
     }, delayMs);
   }
 }
+
 function updateButtons() {
   document.getElementById('startBtn').disabled = sessionRunning;
   document.getElementById('pauseBtn').disabled = isStopped;
   document.getElementById('stopBtn').disabled = isStopped && !sessionRunning && !isRecording;
   document.getElementById('pauseBtn').textContent = isPaused ? 'Продолжить' : 'Пауза';
 }
+
 async function startSession() {
   if (sessionRunning) return;
   if (pendingNextRoundTimer) { clearTimeout(pendingNextRoundTimer); pendingNextRoundTimer = null; }
@@ -1121,6 +1244,7 @@ async function startSession() {
   remoteSessionNumber = await fetchNextSessionNumber();
   updateButtons(); startNextRoundInSession();
 }
+
 function startNextRoundInSession() {
   if (!sessionRunning || isStopped) return;
   const limit = parseInt(document.getElementById('maxRoundsInput').value, 10) || 0;
@@ -1129,6 +1253,7 @@ function startNextRoundInSession() {
   initCurrentModeRound();
   startRecordingRound(remoteSessionNumber, recordingIndexInSession);
 }
+
 function togglePause() {
   if (isStopped) return;
   isPaused = !isPaused; lastUpdatePerf = performance.now();
@@ -1138,11 +1263,13 @@ function togglePause() {
   }
   updateButtons(); updateHud();
 }
+
 function stopAll() {
   if (pendingNextRoundTimer) { clearTimeout(pendingNextRoundTimer); pendingNextRoundTimer = null; }
   sessionRunning = false; isPaused = false; isStopped = true;
   stopRecordingRound(); updateButtons(); updateHud();
 }
+
 function skipRound() {
   if (pendingNextRoundTimer) { clearTimeout(pendingNextRoundTimer); pendingNextRoundTimer = null; }
   isStopped = false; isPaused = false; lastUpdatePerf = performance.now();
@@ -1151,6 +1278,7 @@ function skipRound() {
     updateButtons(); startNextRoundInSession();
   } else { initCurrentModeRound(); updateButtons(); }
 }
+
 function updateHud() {
   const badge = document.getElementById('statusBadge');
   badge.classList.remove('rec', 'paused', 'stopped');
@@ -1159,21 +1287,24 @@ function updateHud() {
   else if (sessionRunning) { badge.textContent = `● REC #${recordingIndexInSession}`; badge.classList.add('rec'); }
   else { badge.textContent = 'РАБОТАЕТ'; }
 
+  const cap = getHardCapSec();
   document.getElementById('hudSession').textContent = remoteSessionNumber !== null ? `#${remoteSessionNumber}` : '—';
   document.getElementById('hudSessionSource').textContent = sessionSourceLabel;
   document.getElementById('hudRecNum').textContent = String(recordingIndexInSession);
   document.getElementById('hudTimer').textContent = `${activeElapsedSec.toFixed(1)}s`;
-  document.getElementById('roundSummary').textContent = roundFinished ? `Готово за ${activeElapsedSec.toFixed(1)}s` : 'Макс. 45.0s';
+  document.getElementById('roundSummary').textContent = roundFinished ? `Готово за ${activeElapsedSec.toFixed(1)}s` : `Макс. ${cap.toFixed(1)}s`;
 }
+
 function update() {
   const now = performance.now();
   const dt = Math.min(0.04, (now - lastUpdatePerf) / 1000);
   lastUpdatePerf = now;
   if (isPaused || isStopped) { updateHud(); return; }
 
+  const cap = getHardCapSec();
   if (!roundFinished) {
-    activeElapsedSec = Math.min(MAX_HARD_CAP_SEC, activeElapsedSec + dt);
-    if (activeElapsedSec >= MAX_HARD_CAP_SEC) {
+    activeElapsedSec = Math.min(cap, activeElapsedSec + dt);
+    if (activeElapsedSec >= cap) {
       roundFinished = true;
       if (isRecording) stopRecordingRound();
       scheduleNextIfRunning(300);
@@ -1189,11 +1320,13 @@ function update() {
   else updateTerritory();
   updateHud();
 }
+
 function draw() {
   if (currentAnimMode === 'rings') drawRings();
   else if (currentAnimMode === 'rays') drawRays();
   else drawTerritory();
 }
+
 function loop() { update(); draw(); requestAnimationFrame(loop); }
 
 initCurrentModeRound();
