@@ -30,25 +30,54 @@
       top: 16px;
       right: 16px;
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 8px;
       z-index: 10;
     }
 
     .btn {
       background: rgba(255, 255, 255, 0.08);
-      color: #a8d8d0;
-      border: 1px solid rgba(82, 235, 184, 0.25);
+      color: #d0e8e4;
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 8px;
       padding: 8px 14px;
       font-size: 13px;
       cursor: pointer;
       backdrop-filter: blur(6px);
-      transition: background 0.2s, border-color 0.2s;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn:hover {
-      background: rgba(82, 235, 184, 0.16);
-      border-color: rgba(82, 235, 184, 0.6);
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .btn.recording {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.8);
+      color: #fecaca;
+    }
+
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      display: none;
+    }
+
+    .btn.recording .rec-dot {
+      display: inline-block;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
     }
   </style>
 </head>
@@ -56,6 +85,10 @@
   <canvas id="canvas"></canvas>
 
   <div class="controls">
+    <button class="btn" id="recordBtn">
+      <span class="rec-dot"></span>
+      <span id="recordBtnText">Автозапись</span>
+    </button>
     <button class="btn" id="soundBtn">Звук: Выкл</button>
     <button class="btn" id="restartBtn">Перезапуск</button>
   </div>
@@ -63,21 +96,41 @@
   <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
+    const recordBtn = document.getElementById('recordBtn');
+    const recordBtnText = document.getElementById('recordBtnText');
     const soundBtn = document.getElementById('soundBtn');
     const restartBtn = document.getElementById('restartBtn');
 
     // === Параметры анимации ===
     const CONFIG = {
       numRings: 55,
-      syncTime: 1.35,          // Время (сек), когда все вырезы выстраиваются строго вверх
-      outerSpeed: -0.68,       // Угловая скорость внешнего кольца (рад/сек, против часовой)
-      speedStep: -0.028,       // Приращение скорости к центру (создаёт эффект спирали)
-      innerGapAngle: 1.24,     // Угол выреза внутреннего кольца (~71°)
-      outerGapAngle: 0.80,     // Угол выреза внешнего кольца (~46°)
-      subSteps: 8,             // Подшаги физики для точных столкновений без проскоков
-      autoRestartDelay: 2.5    // Пауза перед автоперезапуском после выхода из последнего кольца
+      syncTime: 1.35,           // Время (сек), когда вырезы выстраиваются вверх на старте
+      outerSpeed: -0.68,        // Базовая угловая скорость внешнего кольца (рад/сек)
+      speedStep: -0.028,        // Приращение скорости к центру
+      minStartSpeedMult: 0.95,  // Минимальный стартовый множитель скорости
+      maxStartSpeedMult: 1.20,  // Максимальный стартовый множитель скорости
+      maxSpeedMult: 2.35,       // Предел множителя после внезапных ускорений
+      innerGapAngle: 1.24,      // Угол выреза внутреннего кольца (~71°)
+      outerGapAngle: 0.80,      // Угол выреза внешнего кольца (~46°)
+      subSteps: 8,              // Подшаги физики
+      maxRecordSeconds: 35,     // Автостоп записи через 35 секунд
+      autoRestartDelay: 2.0     // Пауза перед автоперезапуском (если запись не идёт)
     };
 
+    // === Идентификатор сеанса для имён файлов ===
+    function generateSessionId(length = 6) {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      let result = '';
+      for (let i = 0; i < length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    }
+
+    const SESSION_ID = generateSessionId(6);
+    let recordCounter = 0;
+
+    // === Состояние сцены ===
     let width = 0;
     let height = 0;
     let cx = 0;
@@ -92,6 +145,27 @@
     let simTime = 0;
     let finishedTimer = 0;
     let lastTimestamp = 0;
+
+    // Динамическая скорость текущего раунда
+    let currentSpeedMult = 1.0;
+    let nextBoostTime = 5.0;
+
+    // Палитра текущего раунда
+    let currentPalette = {
+      startHue: 216,
+      hueShift: -54,
+      startSat: 72,
+      endSat: 78,
+      startLight: 20,
+      endLight: 60
+    };
+
+    // === Состояние записи ===
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let recordElapsed = 0;
+    let activeRecordExt = 'webm';
 
     // === Простой синтезатор звука (Web Audio API) ===
     let audioCtx = null;
@@ -142,6 +216,10 @@
     }
 
     // === Вспомогательные функции ===
+    function randRange(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
     function normalizeAngle(a) {
       while (a > Math.PI) a -= Math.PI * 2;
       while (a < -Math.PI) a += Math.PI * 2;
@@ -152,10 +230,24 @@
       return a + (b - a) * t;
     }
 
+    function generateRandomPalette() {
+      const startHue = Math.random() * 360;
+      const direction = Math.random() < 0.5 ? 1 : -1;
+      const hueShift = direction * randRange(45, 130);
+      return {
+        startHue,
+        hueShift,
+        startSat: randRange(65, 85),
+        endSat: randRange(75, 95),
+        startLight: randRange(18, 28),
+        endLight: randRange(55, 68)
+      };
+    }
+
     function getRingColor(t) {
-      const h = lerp(216, 162, t);
-      const s = lerp(72, 78, t);
-      const l = lerp(20, 60, t);
+      const h = (currentPalette.startHue + currentPalette.hueShift * t + 360) % 360;
+      const s = lerp(currentPalette.startSat, currentPalette.endSat, t);
+      const l = lerp(currentPalette.startLight, currentPalette.endLight, t);
       return {
         h, s, l,
         stroke: `hsl(${h.toFixed(1)}, ${s.toFixed(1)}%, ${l.toFixed(1)}%)`
@@ -188,20 +280,25 @@
       rings = [];
       noteIndex = 0;
 
+      // Новая случайная палитра и стартовая скорость (0.95 - 1.20)
+      currentPalette = generateRandomPalette();
+      currentSpeedMult = randRange(CONFIG.minStartSpeedMult, CONFIG.maxStartSpeedMult);
+      nextBoostTime = randRange(3.5, 7.5);
+
       const dr = (maxRadius - minRadius) / (CONFIG.numRings - 1);
 
       for (let i = 0; i < CONFIG.numRings; i++) {
         const t = i / (CONFIG.numRings - 1);
         const radius = minRadius + i * dr;
-        const speed = CONFIG.outerSpeed + (CONFIG.numRings - 1 - i) * CONFIG.speedStep;
-        const angle = -Math.PI / 2 + speed * (0 - CONFIG.syncTime);
+        const baseSpeed = CONFIG.outerSpeed + (CONFIG.numRings - 1 - i) * CONFIG.speedStep;
+        const angle = -Math.PI / 2 + baseSpeed * currentSpeedMult * (0 - CONFIG.syncTime);
         const gapAngle = lerp(CONFIG.innerGapAngle, CONFIG.outerGapAngle, t);
         const color = getRingColor(t);
 
         rings.push({
           index: i,
           radius,
-          speed,
+          baseSpeed,
           angle,
           gapAngle,
           color,
@@ -212,11 +309,93 @@
       ball = {
         x: cx,
         y: cy,
-        vx: maxRadius * 0.35,
-        vy: -maxRadius * 0.18,
+        vx: maxRadius * randRange(0.28, 0.42) * (Math.random() < 0.5 ? 1 : -1),
+        vy: -maxRadius * randRange(0.14, 0.24),
         r: Math.max(5.5, maxRadius * 0.032),
         color: '#F7B900'
       };
+    }
+
+    // === Автозапись видео ===
+    function getSupportedMimeType() {
+      const types = [
+        { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+        { mime: 'video/mp4', ext: 'mp4' },
+        { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' }
+      ];
+      for (const item of types) {
+        if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(item.mime)) {
+          return item;
+        }
+      }
+      return { mime: '', ext: 'webm' };
+    }
+
+    function startAutoRecord() {
+      if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+        alert('Ваш браузер не поддерживает запись Canvas (MediaRecorder).');
+        return;
+      }
+
+      resetSimulation();
+
+      recordCounter++;
+      const currentNum = recordCounter;
+      const format = getSupportedMimeType();
+      activeRecordExt = format.ext;
+      recordedChunks = [];
+      recordElapsed = 0;
+
+      const stream = canvas.captureStream(60);
+      const options = format.mime
+        ? { mimeType: format.mime, videoBitsPerSecond: 6000000 }
+        : { videoBitsPerSecond: 6000000 };
+
+      try {
+        mediaRecorder = new MediaRecorder(stream, options);
+      } catch (e) {
+        mediaRecorder = new MediaRecorder(stream);
+      }
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunks.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        const blobType = format.mime || 'video/webm';
+        const blob = new Blob(recordedChunks, { type: blobType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `animation_rings_${SESSION_ID}_${currentNum}.${activeRecordExt}`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 500);
+      };
+
+      mediaRecorder.start(100);
+      isRecording = true;
+      recordBtn.classList.add('recording');
+      recordBtnText.textContent = `Запись 0.0с / ${CONFIG.maxRecordSeconds}с`;
+    }
+
+    function stopAutoRecord() {
+      if (!isRecording) return;
+      isRecording = false;
+      recordBtn.classList.remove('recording');
+      recordBtnText.textContent = 'Автозапись';
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
     }
 
     // === Эффект разрушения кольца в падающий пунктир ===
@@ -225,12 +404,11 @@
 
       const arcLength = Math.PI * 2 - ring.gapAngle;
       const startAngle = ring.angle + ring.gapAngle / 2;
-      // Плотность точек пропорциональна радиусу — даёт чёткий пунктирный контур
       const count = Math.max(50, Math.floor((ring.radius * arcLength) / 4.2));
 
       const pH = ring.color.h;
-      const pS = ring.color.s * 0.35;
-      const pL = Math.min(82, ring.color.l + 24);
+      const pS = ring.color.s * 0.4;
+      const pL = Math.min(85, ring.color.l + 24);
       const baseColor = `hsl(${pH.toFixed(0)}, ${pS.toFixed(0)}%, ${pL.toFixed(0)}%)`;
 
       for (let i = 0; i <= count; i++) {
@@ -255,10 +433,17 @@
     function update(dt) {
       simTime += dt;
 
-      // Вращение живых колец
+      // Внезапное ускорение вращения (только в сторону увеличения)
+      if (simTime >= nextBoostTime && currentSpeedMult < CONFIG.maxSpeedMult) {
+        const boost = randRange(0.10, 0.28);
+        currentSpeedMult = Math.min(CONFIG.maxSpeedMult, currentSpeedMult + boost);
+        nextBoostTime = simTime + randRange(3.5, 8.0);
+      }
+
+      // Пошаговое вращение живых колец с учётом текущей скорости
       for (let i = 0; i < rings.length; i++) {
         if (rings[i].alive) {
-          rings[i].angle = -Math.PI / 2 + rings[i].speed * (simTime - CONFIG.syncTime);
+          rings[i].angle += rings[i].baseSpeed * currentSpeedMult * dt;
         }
       }
 
@@ -273,7 +458,6 @@
         ball.x += ball.vx * subDt;
         ball.y += ball.vy * subDt;
 
-        // Ищем самое внутреннее живое кольцо
         let activeRing = null;
         for (let i = 0; i < rings.length; i++) {
           if (rings[i].alive) {
@@ -293,17 +477,14 @@
             const inGap = diff < activeRing.gapAngle / 2;
 
             if (inGap) {
-              // Шарик проходит через проём — разрушаем кольцо
               if (dist >= activeRing.radius - ball.r * 0.15) {
                 activeRing.alive = false;
                 shatterRing(activeRing);
               }
             } else if (dist > 0.0001) {
-              // Упругий отскок от внутренней стенки кольца
               const nx = dx / dist;
               const ny = dy / dist;
 
-              // Возвращаем шарик внутрь границы
               const targetDist = activeRing.radius - ball.r;
               ball.x = cx + nx * targetDist;
               ball.y = cy + ny * targetDist;
@@ -313,14 +494,13 @@
                 ball.vx -= 2 * vn * nx;
                 ball.vy -= 2 * vn * ny;
 
-                // Небольшой тангенциальный импульс от вращения кольца для естественной траектории
                 const tx = -ny;
                 const ty = nx;
+                const currentRingSpeed = activeRing.baseSpeed * currentSpeedMult;
                 const jitter = (Math.random() - 0.5) * maxRadius * 0.08;
-                ball.vx += tx * (activeRing.speed * activeRing.radius * 0.03 + jitter);
-                ball.vy += ty * (activeRing.speed * activeRing.radius * 0.03 + jitter);
+                ball.vx += tx * (currentRingSpeed * activeRing.radius * 0.03 + jitter);
+                ball.vy += ty * (currentRingSpeed * activeRing.radius * 0.03 + jitter);
 
-                // Поддержание стабильной энергии отскоков
                 const speed = Math.hypot(ball.vx, ball.vy);
                 if (speed < minSpeed && speed > 0.001) {
                   const scale = minSpeed / speed;
@@ -353,9 +533,17 @@
         }
       }
 
-      // Проверка окончания (все кольца разрушены)
+      // Проверка окончания раунда и таймера автозаписи
       const hasAliveRings = rings.some(r => r.alive);
-      if (!hasAliveRings) {
+
+      if (isRecording) {
+        recordElapsed += dt;
+        recordBtnText.textContent = `Запись ${Math.min(recordElapsed, CONFIG.maxRecordSeconds).toFixed(1)}с / ${CONFIG.maxRecordSeconds}с`;
+
+        if (!hasAliveRings || recordElapsed >= CONFIG.maxRecordSeconds) {
+          stopAutoRecord();
+        }
+      } else if (!hasAliveRings) {
         finishedTimer += dt;
         if (finishedTimer >= CONFIG.autoRestartDelay) {
           resetSimulation();
@@ -368,7 +556,7 @@
       ctx.fillStyle = '#040812';
       ctx.fillRect(0, 0, width, height);
 
-      // 1. Отрисовка падающих точечных дуг (частиц)
+      // 1. Падающие частицы
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         ctx.globalAlpha = Math.max(0, p.alpha);
@@ -379,7 +567,7 @@
       }
       ctx.globalAlpha = 1;
 
-      // 2. Отрисовка живых колец
+      // 2. Живые кольца
       ctx.lineWidth = lineWidth;
       ctx.lineCap = 'butt';
       for (let i = 0; i < rings.length; i++) {
@@ -395,7 +583,7 @@
         ctx.stroke();
       }
 
-      // 3. Отрисовка шарика
+      // 3. Шарик
       ctx.fillStyle = ball.color;
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
@@ -414,6 +602,14 @@
     }
 
     // === Управление ===
+    recordBtn.addEventListener('click', () => {
+      if (isRecording) {
+        stopAutoRecord();
+      } else {
+        startAutoRecord();
+      }
+    });
+
     soundBtn.addEventListener('click', () => {
       initAudio();
       soundEnabled = !soundEnabled;
@@ -421,11 +617,14 @@
     });
 
     restartBtn.addEventListener('click', () => {
+      if (isRecording) stopAutoRecord();
       resetSimulation();
     });
 
     window.addEventListener('resize', () => {
-      resetSimulation();
+      if (!isRecording) {
+        resetSimulation();
+      }
     });
 
     resetSimulation();
