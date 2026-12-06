@@ -146,8 +146,9 @@
     let finishedTimer = 0;
     let lastTimestamp = 0;
 
-    // Динамическая скорость текущего раунда
+    // Динамическая скорость и направление вращения текущего раунда
     let currentSpeedMult = 1.0;
+    let rotationDir = 1; // 1 — исходное направление, -1 — обратное
     let nextBoostTime = 5.0;
 
     // Палитра текущего раунда
@@ -280,9 +281,10 @@
       rings = [];
       noteIndex = 0;
 
-      // Новая случайная палитра и стартовая скорость (0.95 - 1.20)
+      // Новая случайная палитра, стартовая скорость (0.95 - 1.20) и сброс направления
       currentPalette = generateRandomPalette();
       currentSpeedMult = randRange(CONFIG.minStartSpeedMult, CONFIG.maxStartSpeedMult);
+      rotationDir = 1;
       nextBoostTime = randRange(3.5, 7.5);
 
       const dr = (maxRadius - minRadius) / (CONFIG.numRings - 1);
@@ -440,10 +442,10 @@
         nextBoostTime = simTime + randRange(3.5, 8.0);
       }
 
-      // Пошаговое вращение живых колец с учётом текущей скорости
+      // Пошаговое вращение живых колец с учётом текущей скорости и направления
       for (let i = 0; i < rings.length; i++) {
         if (rings[i].alive) {
-          rings[i].angle += rings[i].baseSpeed * currentSpeedMult * dt;
+          rings[i].angle += rings[i].baseSpeed * currentSpeedMult * rotationDir * dt;
         }
       }
 
@@ -479,6 +481,7 @@
             if (inGap) {
               if (dist >= activeRing.radius - ball.r * 0.15) {
                 activeRing.alive = false;
+                rotationDir *= -1; // Смена направления вращения при каждом разрушенном кольце
                 shatterRing(activeRing);
               }
             } else if (dist > 0.0001) {
@@ -496,7 +499,7 @@
 
                 const tx = -ny;
                 const ty = nx;
-                const currentRingSpeed = activeRing.baseSpeed * currentSpeedMult;
+                const currentRingSpeed = activeRing.baseSpeed * currentSpeedMult * rotationDir;
                 const jitter = (Math.random() - 0.5) * maxRadius * 0.08;
                 ball.vx += tx * (currentRingSpeed * activeRing.radius * 0.03 + jitter);
                 ball.vy += ty * (currentRingSpeed * activeRing.radius * 0.03 + jitter);
